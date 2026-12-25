@@ -1,0 +1,37 @@
+{
+  "run_id": "E14-20261225T152542Z-f59aa0",
+  "experiment_id": "E14",
+  "created_at": "2026-12-25T15:25:42.516317+00:00",
+  "is_synthetic": false,
+  "seed": 20261225,
+  "config": {
+    "nominal_coverage": 0.9,
+    "max_half_width": 0.15,
+    "warn_margin": 1.5,
+    "abstain_ratio": 3.0,
+    "missing_abstain": 0.2,
+    "use_width": true,
+    "use_quality": true,
+    "use_current_reference": false
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "7c6e2ea2c423ceefc81019a7584c291dcc3dcd0dd6ec0983223c5951ebbf0ffe"
+  },
+  "inputs": {
+    "cases.csv.gz": "a3b82e25862d6dfa74f564e8f76abd42e7129486ea23588bfa3f25d72847e24f"
+  },
+  "outputs": {
+    "metrics.json": "7b8c9fd0a7e69be3e4671cc285dc9249c8e611002ff96bc6de6aa70370ccc109"
+  },
+  "limitations": [
+    "All faults are simulated and start at the audited test.",
+    "Only answered tests with at least one earlier accepted estimate are audited."
+  ]
+}

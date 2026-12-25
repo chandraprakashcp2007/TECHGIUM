@@ -1,0 +1,39 @@
+{
+  "run_id": "E12-20261225T152544Z-1ceebc",
+  "experiment_id": "E12",
+  "created_at": "2026-12-25T15:25:44.901004+00:00",
+  "is_synthetic": false,
+  "seed": 20261225,
+  "config": {
+    "nominal_coverage": 0.9,
+    "max_half_width": 0.15,
+    "warn_margin": 1.5,
+    "abstain_ratio": 3.0,
+    "missing_abstain": 0.2,
+    "use_width": true,
+    "use_quality": true,
+    "use_current_reference": false
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "7c6e2ea2c423ceefc81019a7584c291dcc3dcd0dd6ec0983223c5951ebbf0ffe"
+  },
+  "inputs": {
+    "bundles.json": "bf9a2ebcc35eb673d3a287ee9c2bbb192447806ed7603e9019deb169ccf1b305",
+    "CS2_8.zip": "3abf380169cd4afc46c944dc6496f2784465333e710161701515da3d3033e9ae"
+  },
+  "outputs": {
+    "metrics.json": "fe87798fdf0ecb229c1f6e24da5e5af5bd049a2878cba7aad552f115a6d1d706"
+  },
+  "limitations": [
+    "One cell: a case study, not a validation of accuracy.",
+    "The label comes from the same discharge as the input.",
+    "Chemistry, size, laboratory and one-minute sampling differ from training."
+  ]
+}

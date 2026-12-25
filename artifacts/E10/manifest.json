@@ -1,0 +1,30 @@
+{
+  "run_id": "E10-20261225T143810Z-1100ed",
+  "experiment_id": "E10",
+  "created_at": "2026-12-25T14:38:10.784645+00:00",
+  "is_synthetic": true,
+  "seed": 0,
+  "config": {
+    "questions": 58
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "7c6e2ea2c423ceefc81019a7584c291dcc3dcd0dd6ec0983223c5951ebbf0ffe"
+  },
+  "inputs": {
+    "halo_questions.json": "200b332c3f2a8ade84623f04dcc5eed01f1e715c3c78c82530b50c73a599fadc"
+  },
+  "outputs": {
+    "metrics.json": "dc79c0539c4e06358b562a7dc328644b66d287fe6cf34747ad5954772abf449a"
+  },
+  "limitations": [
+    "Questions written by the developer.",
+    "Spoken questions are synthetic speech."
+  ]
+}

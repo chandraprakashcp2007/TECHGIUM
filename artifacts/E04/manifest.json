@@ -1,0 +1,48 @@
+{
+  "run_id": "E04-20261225T140228Z-429873",
+  "experiment_id": "E04",
+  "created_at": "2026-12-25T14:02:28.797520+00:00",
+  "is_synthetic": false,
+  "seed": 20261225,
+  "config": {
+    "nominal_coverage": 0.9,
+    "max_half_width": 0.15,
+    "warn_margin": 1.5,
+    "abstain_ratio": 3.0,
+    "missing_abstain": 0.2,
+    "use_width": true,
+    "use_quality": true,
+    "use_current_reference": true,
+    "corruption_seeds": [
+      0,
+      1,
+      2
+    ],
+    "large_error": 0.1,
+    "harm": 0.05,
+    "battery_c": "pilot-0.1"
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "5f2bea7b94dccd8d88bdf2557798f592898994d8aba416d77b64f561c9dac537"
+  },
+  "inputs": {
+    "records.csv": "6a999eecad67dd330aa572bd9f82fa513eeb6605c48a52654a93fce7d620ae49",
+    "telemetry.npz": "3a24213765c977fd474d25334b98200b5b3c6bc5976bab9157f978a60b24165a"
+  },
+  "outputs": {
+    "cases.csv.gz": "a3b82e25862d6dfa74f564e8f76abd42e7129486ea23588bfa3f25d72847e24f",
+    "metrics.json": "b7f3984773072dd606b749b18c3edc74d70fde49accec7bb57b46a2b8cf5b02d"
+  },
+  "limitations": [
+    "Real cell recordings with SIMULATED faults; not evidence about real failed sensors.",
+    "Most severity levels have no source and are illustrative.",
+    "24 cells; exploratory comparisons without multiplicity correction."
+  ]
+}

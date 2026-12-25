@@ -1,0 +1,39 @@
+{
+  "run_id": "E13-20261225T152544Z-212406",
+  "experiment_id": "E13",
+  "created_at": "2026-12-25T15:25:44.981769+00:00",
+  "is_synthetic": false,
+  "seed": 20261225,
+  "config": {
+    "nominal_coverage": 0.9,
+    "max_half_width": 0.15,
+    "warn_margin": 1.5,
+    "abstain_ratio": 3.0,
+    "missing_abstain": 0.2,
+    "use_width": true,
+    "use_quality": true,
+    "use_current_reference": false
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "7c6e2ea2c423ceefc81019a7584c291dcc3dcd0dd6ec0983223c5951ebbf0ffe"
+  },
+  "inputs": {
+    "cases.csv.gz": "a3b82e25862d6dfa74f564e8f76abd42e7129486ea23588bfa3f25d72847e24f",
+    "bundles.json": "bf9a2ebcc35eb673d3a287ee9c2bbb192447806ed7603e9019deb169ccf1b305"
+  },
+  "outputs": {
+    "metrics.json": "0d58a98c50f0290644988d2e88951f9e0031ac215b3bcc6f44998f71725fbd5f"
+  },
+  "limitations": [
+    "All faults are simulated.",
+    "Precision assumes equal numbers of faulty and clean records.",
+    "Unfamiliar data is three cells from two laboratories."
+  ]
+}

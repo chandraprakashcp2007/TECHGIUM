@@ -1,0 +1,27 @@
+{
+  "run_id": "S00-20261225T132215Z-5da40a",
+  "experiment_id": "S00",
+  "created_at": "2026-12-25T13:22:15.891516+00:00",
+  "is_synthetic": true,
+  "seed": 20261225,
+  "config": {
+    "steps": 30
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "6df766bb58bff0b0f44af0c005c7ca0aef418f42a42cfc9dc06f1e2f4e456479"
+  },
+  "inputs": {},
+  "outputs": {
+    "results.json": "52d269410688b17a7cdd59657e367ddfab7f5e6abc84df62a1e6b840d6d49beb"
+  },
+  "limitations": [
+    "Idealised simulations; no battery data; not a power study."
+  ]
+}

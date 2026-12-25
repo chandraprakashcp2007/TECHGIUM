@@ -1,0 +1,40 @@
+{
+  "run_id": "E09-20261225T142328Z-9390c7",
+  "experiment_id": "E09",
+  "created_at": "2026-12-25T14:23:28.740489+00:00",
+  "is_synthetic": false,
+  "seed": 20261225,
+  "config": {
+    "nominal_coverage": 0.9,
+    "max_half_width": 0.15,
+    "warn_margin": 1.5,
+    "abstain_ratio": 3.0,
+    "missing_abstain": 0.2,
+    "use_width": true,
+    "use_quality": true,
+    "use_current_reference": false
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": null,
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "05a111dba744b23f3828d5167e863272b8a4cd430aa3cc7438952c40c2000586"
+  },
+  "inputs": {
+    "bundles.json": "bf9a2ebcc35eb673d3a287ee9c2bbb192447806ed7603e9019deb169ccf1b305",
+    "CY25-05_1-3.csv": "e0dd28d0310bbed75b8f341502ed6e5c523b8709686016487f9d264ec5b80426",
+    "CY45-05_1-3.csv": "a91e54d294c2ebc09e2d7c5c6482afdaafef355ae070da9fc54b44ee07aba68e"
+  },
+  "outputs": {
+    "metrics.json": "02a6df8adae35ae8d6d23e7f3ae9540dc665cd38baf6e36cd9a5f95f883b0e0b"
+  },
+  "limitations": [
+    "Two cells: a case study, not a validation of accuracy.",
+    "The label comes from the same discharge as the input.",
+    "Discharge rate, cell size, chemistry and laboratory all differ from training."
+  ]
+}
