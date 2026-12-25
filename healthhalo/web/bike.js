@@ -320,7 +320,8 @@ export function createStage(host, { still = false } = {}) {
   const fit = (v) => { const a = camera.aspect; return a < 1.25 ? v.clone().sub(look).multiplyScalar(Math.min(1.9, 1.25 / a)).add(look) : v; };
   function step(time) {
     if (!alive) return;
-    const dt = Math.min(0.05, (time - last) / 1000 || 0.016); last = time; clock += dt;
+    const dt = Math.min(0.5, (time - last) / 1000 || 0.016); // real time, so a slow device shows fewer frames and not a longer film
+    last = time; clock += dt;
     if (mode === "intro") {
       Object.assign(now, introState(clock));
       let k = PATH.findIndex((x) => x[0] > clock); if (k < 1) k = clock >= PATH.at(-1)[0] ? PATH.length - 1 : 1;

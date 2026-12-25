@@ -60,6 +60,7 @@ Date: 2026-12-25. Windows 11, Python 3.13, Edge. All tests were written and run 
 - The sign-up form offered countries the server refused.
 - Contact invitations were not counted in the daily limit for codes, so they could run up a bill.
 - A contact's opt-out could have locked out an account with the same number.
+- On devices below 20 frames a second the opening film ran in slow motion and delayed sign-in. Found by CI.
 - New documents made HALO AI answer unrelated questions. A passage must now hold half of the question's
   words.
 - A claim about random-forest intervals was wrong. It was tested (E11) and corrected.
