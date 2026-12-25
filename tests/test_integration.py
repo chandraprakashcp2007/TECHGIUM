@@ -171,6 +171,18 @@ def test_daily_code_limit_protects_the_bill(tmp_path):
     db.close()
 
 
+def test_contact_invitations_count_towards_the_daily_limit(tmp_path):
+    db = Database(tmp_path / "a.db")
+    auth = Auth(db, production(tmp_path, HEALTHHALO_CODES_PER_DAY="2"), Phone())
+    auth.register("asha", "a-long-test-phrase", "+91", "9876543210")
+    user = db.one("SELECT id FROM users")["id"]
+    auth.add_contact(user, "Ravi", "+91", "9876500001", "ta")
+    with pytest.raises(AuthError, match="today"):
+        auth.add_contact(user, "Mala", "+91", "9876500002", "ta")
+    assert len(auth.sms.sent) == 2
+    db.close()
+
+
 def test_sign_up_form_offers_exactly_the_supported_countries():
     page = (providers.__file__).replace("providers.py", "web/session.js")
     text = open(page, encoding="utf-8").read()  # noqa: SIM115
@@ -303,6 +315,28 @@ def test_contact_who_opts_out_is_never_contacted_again(world):
         invite(world)
 
 
+def test_contact_who_is_no_longer_confirmed_is_not_called(world):
+    ident, code = invite(world)
+    world.auth.confirm_contact(world.user["id"], ident, code)
+    raise_critical(world)
+    world.call.fail = True
+    world.clock.now += 121
+    world.alerts.tick()  # the call is now waiting for another try
+    world.db.run("UPDATE contacts SET confirmed_at = NULL WHERE id = ?", ident)
+    world.call.fail = False
+    world.clock.now += 500
+    world.alerts.tick()
+    assert not world.call.sent and state(world, f"contact:{ident}")["status"] == "SKIPPED"
+
+
+def test_one_person_is_not_flooded_with_invitations(world):
+    for _ in range(3):
+        invite(world)
+    with pytest.raises(AuthError):
+        invite(world)
+    assert len(world.sms.sent) == 3
+
+
 def test_contact_limits(world):
     for k in range(3):
         invite(world, f"+91987650000{k}")
@@ -404,6 +438,9 @@ def test_only_the_validated_battery_is_accepted():
     assert refused and all(refused.values())
     twin = known.get("ISU-502030").model_copy(update={"status": "not validated"})
     assert batteries.refusals(twin, known.model_scope)  # the same numbers are not enough
+    for change in ({"chemistry": "LFP/graphite"}, {"rated_ah": 2.0}):  # each one is enough
+        other = known.get("ISU-502030").model_copy(update=change)
+        assert len(batteries.refusals(other, known.model_scope)) == 1
 
 
 def test_unsupported_battery_gets_no_number(service, monkeypatch):

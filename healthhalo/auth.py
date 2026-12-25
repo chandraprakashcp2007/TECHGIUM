@@ -166,6 +166,18 @@ class Auth:
 
     # --- one-time codes --------------------------------------------------------------------
 
+    def _daily_limit(self, user_id: int, now: float) -> None:
+        """Sign-in codes and contact invitations share one limit, because both cost money."""
+        sent = self.db.one(
+            "SELECT (SELECT COUNT(*) FROM challenges WHERE sent_at > ?)"
+            " + (SELECT COUNT(*) FROM audit WHERE action = 'contact invited' AND at > ?) AS n",
+            now - 86400, now - 86400,
+        )  # fmt: skip
+        cap = int(self.settings.env.get("HEALTHHALO_CODES_PER_DAY", CODES_PER_DAY))
+        if not self.sms.simulated and sent["n"] >= cap:
+            self.db.audit("daily code limit reached", user_id)
+            raise AuthError("No more codes can be sent today. Try again tomorrow.", 429)
+
     def _challenge(self, user: dict, purpose: str) -> dict:
         now = time.time()
         with self.db.transaction():
@@ -173,13 +185,7 @@ class Auth:
                                  user["id"], now - 3600)  # fmt: skip
             if len(recent) >= MAX_CODES_PER_HOUR:
                 raise AuthError("Too many codes requested. Try again in an hour.", 429)
-            today = self.db.one(
-                "SELECT COUNT(*) AS n FROM challenges WHERE sent_at > ?", now - 86400
-            )
-            cap = int(self.settings.env.get("HEALTHHALO_CODES_PER_DAY", CODES_PER_DAY))
-            if not self.sms.simulated and today["n"] >= cap:
-                self.db.audit("daily code limit reached", user["id"])
-                raise AuthError("No more codes can be sent today. Try again tomorrow.", 429)
+            self._daily_limit(user["id"], now)
             if recent and now - max(r["sent_at"] for r in recent) < RESEND_SECONDS:
                 raise AuthError(f"Wait {RESEND_SECONDS} seconds before asking for a new code.", 429)
             self.db.run("UPDATE challenges SET used = 1 WHERE user_id = ?", user["id"])
@@ -332,7 +338,9 @@ class Auth:
         number, now = normalise_phone(country, phone), time.time()
         self.limit.hit(f"contact|{user_id}", 6, 3600)
         mac, code = self._mac("phone", number), f"{secrets.randbelow(10**6):06d}"
+        self.limit.hit(f"invited|{mac}", 3, 3600)  # several accounts may not flood one person
         with self.db.transaction():
+            self._daily_limit(user_id, now)
             old = self.db.one("SELECT * FROM contacts WHERE user_id = ? AND phone_mac = ?",
                               user_id, mac)  # fmt: skip
             if self.db.one("SELECT 1 FROM blocked_phones WHERE phone_mac = ?", mac):
