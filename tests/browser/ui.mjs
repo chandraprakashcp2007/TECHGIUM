@@ -8,12 +8,13 @@ import path from "node:path";
 
 const [, , base, out, audio] = process.argv;
 fs.mkdirSync(out, { recursive: true });
-const exe = [process.env.BROWSER_EXE, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/chromium", "/usr/bin/google-chrome"].find((p) => p && fs.existsSync(p));
+const exe = [process.env.BROWSER_EXE, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && fs.existsSync(p));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "hh-ui-"));
-const browser = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(audio ? [`--use-file-for-fake-audio-capture=${path.resolve(audio)}`] : []), "about:blank"], { stdio: "ignore" });
+const browser = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(audio ? [`--use-file-for-fake-audio-capture=${path.resolve(audio)}`] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+let said = ""; browser.stderr.on("data", (d) => { said = (said + d).slice(-600); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const portFile = path.join(profile, "DevToolsActivePort");
-while (!fs.existsSync(portFile)) await sleep(100);
+for (let k = 0; !fs.existsSync(portFile); k++) { if (k > 300) { console.log(`FAIL browser did not start: ${exe} ${said.replaceAll("\n", " ")}`); browser.kill(); process.exit(1); } await sleep(100); }
 await sleep(200);
 const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
 const results = [], errors = [], outside = new Set();
