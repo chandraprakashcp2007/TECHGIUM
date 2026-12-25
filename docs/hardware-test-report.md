@@ -6,6 +6,7 @@
 
 | Test | Method | Result |
 |---|---|---|
+| Both sketches compile for the Uno | [CI job "firmware"](https://github.com/chandraprakashcp2007/TECHGIUM/actions) | Pass |
 | Decode both line types, refuse damaged lines | Unit tests with changed bytes | Pass |
 | Lost lines, restart, silence, malformed input | Unit tests on the receiver | Pass |
 | Reconnect after the port disappears | Unit test with a fake serial port | See [testing report](testing-report.md) |
@@ -19,7 +20,7 @@ Fill in this table. Use the resistor bench only.
 
 | # | Test | Pass condition | Result | Date | By |
 |---|---|---|---|---|---|
-| 1 | Compile and upload `healthhalo_sensors` | No errors | Not run | | |
+| 1 | Upload `healthhalo_sensors` to a board | No errors | Not run | | |
 | 2 | Dashboard connects over USB | "Device connected", 4 readings a second | Not run | | |
 | 3 | Voltage against reference meter, 3 points | Within 1% after calibration | Not run | | |
 | 4 | Current against reference meter, 3 points | Within 1% after calibration | Not run | | |

@@ -40,12 +40,12 @@ a sensor that is wrong by a constant amount. The last one is a finding, not only
 | Demo mode exposed to a network | Refuses any address except this computer | Yes |
 | Forged delivery reports | Twilio signature; a separate secret key in the address for MSG91 and Exotel; reports can only change a delivery status | Yes |
 | Calls to people who did not agree | A contact must give back a code first; agreement is read again before each call; opt-out is permanent | Yes |
-| Code requests that run up a bill | Limits per address and per phone; at most 200 codes a day | Yes |
+| Code requests that run up a bill | Limits per address and per phone; at most 200 codes a day, contact invitations included | Yes |
 | Secrets in the repository or image | Allow-list for the image, ignore rules, secret scan | Yes |
 | Production without SMS | Refuses sign-in | Yes |
 
-15 faults were planted in copies of the code, such as removing the CSRF check or the consent check.
-The tests or a second safeguard stopped every one, after two missing tests were added.
+27 faults were planted in copies of the code, such as removing the CSRF check or the consent check.
+The tests or a second safeguard stopped every one, after four missing tests were added.
 
 ## Messages and calls
 

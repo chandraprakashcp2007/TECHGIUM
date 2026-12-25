@@ -6,13 +6,17 @@ Date: 2026-12-25. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 | Test | Result |
 |---|---|
-| Automated tests | **215 of 215 pass** |
-| Same tests in a clean copy with a fresh install | 212 pass, 3 skipped (speech models not in the copy) |
+| Automated tests | **248 of 248 pass** |
+| Same tests in a fresh clone with a fresh install | 245 pass, 3 skipped (speech models are not in the repository) |
+| Production journey, on this computer, with a stand-in SMS provider | Pass, also after a restart |
 | Browser test, 24 pages, wide and phone size | **76 of 76 checks pass** |
+| Planted faults, step 4 | 12 of 12 stopped after 2 missing tests were added |
 | Planted faults, step 3 | 15 of 15 stopped after 2 missing tests were added |
 | Planted faults, step 2 | 13 of 13 caught |
-| Experiments repeated with the final code | E02, E04, E07, E08, E09 byte-identical |
-| Local deployment smoke test, demo and production mode | 8 of 8 each |
+| Experiments repeated with the final code | E02 and E08 byte-identical; E04, E07 and E09 at the end of step 3 |
+| GitHub CI: Linux and Windows tests, browser, Docker, firmware | See the newest [run](https://github.com/chandraprakashcp2007/TECHGIUM/actions). Each lists its numbers as notices |
+| Docker image in CI | Built; no secrets inside; refuses to start without a key; full journey; restart keeps data; recovers from a kill; restores a backup |
+| Local deployment smoke test, demo and production mode, step 3 | 8 of 8 each |
 | Known vulnerabilities in 43 packages and three.js | None listed in OSV |
 | Code style (Ruff) | No findings |
 
@@ -26,6 +30,8 @@ Date: 2026-12-25. Windows 11, Python 3.13, Edge. All tests were written and run 
 | Battery-C | Each fault changes what it should, severity order, same seed gives the same result |
 | Accounts and codes | Every rule in the [security report](security.md) |
 | API | Every private route refuses visitors; roles; CSRF; size limits; floods |
+| Providers | Request format, delivery reports, forged reports refused, retries, permanent opt-out, with a stand-in |
+| Batteries | Other chemistry or size gives no number anywhere |
 | Alerts | Consent, withdrawal, repeats, retries, escalation, call limit, simulated label, Tamil text |
 | HALO AI | 58 questions, three languages, instructions in questions, private history, fake language model |
 | Voice | Number wording, bad files, silence, Tamil and English round trip with synthetic speech |
@@ -50,13 +56,18 @@ Date: 2026-12-25. Windows 11, Python 3.13, Edge. All tests were written and run 
 - Two accounts waiting for a code could both become administrator.
 - A live page kept asking for data after sign-out.
 - Tamil answers contained English reasons that the Tamil voice cannot read.
+- The sign-up form offered countries the server refused.
+- Contact invitations were not counted in the daily limit for codes, so they could run up a bill.
+- A contact's opt-out could have locked out an account with the same number.
+- New documents made HALO AI answer unrelated questions. A passage must now hold half of the question's
+  words.
 - A claim about random-forest intervals was wrong. It was tested (E11) and corrected.
 - Tests were missing for withheld values in history and for the 60-day RUL limit.
 
 ## Not tested
 
-Physical hardware, compiled firmware, Raspberry Pi, real SMS, calls and e-mail, a real language model,
-Docker, public deployment, real voices, screen readers, browsers other than Edge, real phones, and
+Physical hardware, any battery, Raspberry Pi, real SMS, calls and e-mail, a real language model, public
+deployment, real voices, screen readers, browsers other than Edge, real phones, and
 long running times. See [limitations](limitations.md).
 
 ## Run the tests

@@ -1,6 +1,7 @@
 # Hardware prototype
 
-> **DESIGNED — NOT PHYSICALLY VALIDATED.** The sketches have not been compiled or run on a board.
+> **DESIGNED — NOT PHYSICALLY VALIDATED.** The sketches compile for the Arduino Uno in
+> [CI](https://github.com/chandraprakashcp2007/TECHGIUM/actions). They have never run on a board.
 > No sensor has been measured and nothing has been tested on a Raspberry Pi. The receiving software
 > is tested with a mock device.
 

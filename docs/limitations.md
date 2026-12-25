@@ -21,10 +21,10 @@
 | Item | State |
 |---|---|
 | The selected 18650 battery | Not bought, not tested. Every estimate for it is withheld |
-| Arduino, sensors, Raspberry Pi | Designed. Never compiled, connected or measured |
+| Arduino, sensors, Raspberry Pi | Designed. The firmware compiles. Never connected or measured |
 | Real SMS, phone calls, e-mail | Adapters tested with a stand-in. No provider account or DLT registration |
 | Real language model | Adapter tested with a fake server |
-| Docker | Files written. Never built: Docker is not installed here |
+| Docker | Built and tested in GitHub CI only. Never run on a real server |
 | Public deployment | Prepared. Needs a paid hosting account and an SMS provider |
 | Voice with real people | Only synthetic speech was tested |
 | Tamil texts | Not reviewed by a native speaker |

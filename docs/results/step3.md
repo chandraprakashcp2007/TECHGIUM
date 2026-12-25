@@ -1,7 +1,7 @@
 # Step 3 results: adaptive models, RUL, external cells, assistant
 
 **Exploratory.** Rules were fixed in [decision 0003](../decisions/0003-step3-protocol.md) before the
-runs. The code is not committed, so that order is stated, not provable. All sensor faults are
+runs. The code was not committed at the time, so that order is stated, not provable. All sensor faults are
 simulated. The 24 ISU-ILCC cells were already used in [step 2](step2.md); only E09 uses new cells.
 
 Brackets are 95% bootstrap intervals over cells. SOH errors are in points of rated capacity.
@@ -116,4 +116,4 @@ A wrong topic gives an answer to another question. It cannot give an invented nu
 
 - Behaviour with real failed sensors, real vehicles, packs, or other chemistries.
 - Any accuracy claim outside 24 cells of one dataset.
-- That the frozen protocol came first, because nothing is committed.
+- That the frozen protocol came first, because nothing was committed at the time.
