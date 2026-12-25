@@ -1,0 +1,52 @@
+# Battery configurations HEALTHHALO knows. An estimate is only shown for a "validated" one.
+# Every value names its source. Limits must come from the maker's datasheet before any real test.
+model_scope:
+  chemistry: NMC/graphite
+  rated_ah: 0.25
+  c_rate: 0.5
+batteries:
+  - id: ISU-502030
+    name: ISU-ILCC laboratory cell
+    chemistry: NMC/graphite
+    format: 502030 polymer pouch
+    configuration: 1S1P, single cell
+    rated_ah: 0.25
+    voltage_v: [3.0, 4.2]
+    status: validated
+    source: ISU-ILCC README v2.0, section 3.1
+  - id: NMC-18650-BENCH
+    name: Selected target for the first supervised laboratory test
+    chemistry: NMC/graphite
+    format: 18650 cylindrical, 2.0 Ah class
+    configuration: 1S1P, single cell with protection
+    rated_ah: 2.0
+    voltage_v: [2.5, 4.2]
+    status: not validated
+    source: docs/battery-selection.md
+  - id: ZHU-NCM-18650
+    name: Zhu et al. external cells
+    chemistry: NCM/graphite
+    format: 18650 cylindrical
+    configuration: 1S1P, single cell
+    rated_ah: 3.5
+    voltage_v: [2.5, 4.2]
+    status: not validated
+    source: Zenodo 6379166; run E09
+  - id: CALCE-CS2
+    name: CALCE CS2 external cell
+    chemistry: LCO/graphite
+    format: prismatic
+    configuration: 1S1P, single cell
+    rated_ah: 1.1
+    voltage_v: [2.7, 4.2]
+    status: not validated
+    source: CALCE battery data page; run E12
+  - id: LFP-GENERIC
+    name: Any LFP battery
+    chemistry: LFP/graphite
+    format: any
+    configuration: any
+    rated_ah: null
+    voltage_v: null
+    status: not supported
+    source: The 4.0 to 3.6 V input window does not exist on an LFP discharge

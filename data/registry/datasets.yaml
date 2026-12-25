@@ -1,0 +1,158 @@
+# Dataset verification registry. Every known value names where it was read.
+# Checked 2026-12-25. Only a 24-cell subset of ISU-ILCC has been downloaded (83.2 MB transferred).
+# Tiers: A traceable and reproducible, B traceable but incomplete, C mirror, D unverified.
+datasets:
+  - id: ISU-ILCC
+    name: ISU-ILCC Battery Aging Dataset
+    landing_page: https://figshare.com/articles/dataset/_b_ISU-ILCC_Battery_Aging_Dataset_b_/22582234
+    proposed_role: primary (development, calibration, internal test)
+    tier: B
+    download: subset
+    loader: tested
+    approved_for_download: true  # owner approval 2026-12-25, at most 100 MB in total
+    facts:
+      doi: {value: 10.25380/iastate.22582234.v2, source: figshare API record}
+      license: {value: CC BY 4.0, source: figshare API record and README_V2.0.pdf section 6}
+      chemistry: {value: NMC / graphite, source: README_V2.0.pdf section 3.1}
+      cell_model: {value: "502030 Li-ion polymer, Shenzhen Honghaosheng Electronics, 250 mAh rated, 3.0-4.2 V", source: README_V2.0.pdf section 3.1}
+      cell_count: {value: "251 (the landing page text still says 238)", source: README_V2.0.pdf section 7 and a count of Valid_cells.csv}
+      channels: {value: "Q, V, I, E, timestamps; no temperature channel is listed", source: README_V2.0.pdf section 4}
+      sampling: {value: "5 s nominal in the C/2 discharge, denser in the first seconds; stamps have 1 s resolution", source: measured on the 24 downloaded cells}
+      conditions: {value: "63 groups varying charge rate, discharge rate and depth of discharge; 62 groups of 4 cells and 1 of 3; G15 absent", source: README_V2.0.pdf and a count of Valid_cells.csv}
+      temperature: {value: "30 C incubator setpoint, not a measured channel", source: README_V2.0.pdf section 3.2}
+      capacity_label: {value: "C/5 discharge capacity from an RPT after every 7 days of cycling; groups 20-64 also at 3.5 days", source: README_V2.0.pdf section 3.4}
+      eol_definition: {value: 80% of rated capacity (200 mAh), source: arXiv 2307.08382 (companion paper)}
+      access: {value: open download, source: figshare API record}
+      size: {value: "11.2 GB total; RPT_json.zip 0.93 GB, capacity_fade.zip 140 kB", source: figshare API record}
+    blockers:
+      - Test 0 of G11C1, G1C4 and G6C4 has about 90% repeated timestamps; quarantined from fitting.
+      - Temperature-channel corruption cannot be studied on this dataset.
+      - README names load_data.py but the release contains process_data.py.
+
+  - id: UCONN-ILCC
+    name: UConn-ILCC NMC/Gr Battery Aging Dataset
+    landing_page: https://digitalcommons.lib.uconn.edu/reil_datasets/2/
+    proposed_role: external test (same research group, so only partly independent)
+    tier: B
+    download: none
+    loader: planned
+    approved_for_download: false
+    facts:
+      doi: {value: UNKNOWN}
+      license: {value: CC BY 4.0, source: landing page}
+      chemistry: {value: NMC / graphite, source: dataset title on landing page}
+      cell_model: {value: Panasonic UR18650AA, source: landing page}
+      cell_count: {value: "44", source: landing page}
+      channels: {value: UNKNOWN}
+      sampling: {value: 1 Hz, source: landing page}
+      conditions: {value: 11 cycling conditions, source: landing page}
+      temperature: {value: "ambient, about 22 C", source: landing page}
+      capacity_label: {value: "RPT about every 3.5 days, remaining capacity plus 1C pulses at nine SOC levels", source: landing page}
+      eol_definition: {value: "cycled to 65% remaining capacity; the reference capacity is not stated", source: landing page}
+      access: {value: open download through a browser; automated access met a bot check, source: attempted fetch 2026-12-25}
+      size: {value: "7.6 GB total; rpt_data.zip 1.15 GB", source: landing page}
+    blockers:
+      - README.txt could not be read automatically; a person should open it in a browser.
+      - Test ended at 65%, ISU-ILCC defines EOL at 80% of rated; one LabelDefinition must be applied to both.
+
+  - id: ZHU-NCM
+    name: Zhu et al. 2022, commercial 18650 cells, NCM part
+    landing_page: https://zenodo.org/records/6379166
+    proposed_role: external case study only (two cells, frozen models)
+    tier: B
+    download: subset
+    loader: tested
+    approved_for_download: true
+    facts:
+      doi: {value: 10.5281/zenodo.6379166, source: Zenodo record}
+      license: {value: CC BY 4.0, source: Zenodo record}
+      chemistry: {value: "NCM cathode, commercial 18650", source: Zenodo record and paper PMC9046220}
+      cell_model: {value: "3.5 Ah, 2.5-4.2 V", source: paper PMC9046220}
+      cell_count: {value: UNKNOWN}
+      channels: {value: "time, control, cell voltage, current, charge, cycle number", source: header of the two downloaded files}
+      sampling: {value: UNKNOWN}
+      conditions: {value: "downloaded: 25 C and 45 C, 0.5C charge, 1C discharge", source: file names and measured current}
+      temperature: {value: "25 C and 45 C chamber setpoints, not a measured channel", source: file names}
+      capacity_label: {value: "capacity of the same 1C discharge that gives the input", source: loader in healthhalo/zhu.py}
+      eol_definition: {value: UNKNOWN}
+      access: {value: open download, source: Zenodo record}
+      size: {value: "10.6 MB transferred for two cells", source: data/raw/zhu_ncm_subset/SOURCE.json}
+    blockers:
+      - Two cells cannot validate accuracy. Rate, cell size and chemistry differ from the training data.
+
+  - id: CALCE-CS2
+    name: CALCE CS2 cells, cell CS2_8 only
+    landing_page: https://calce.umd.edu/battery-data
+    proposed_role: external case study only (one cell, frozen models), local use
+    tier: C
+    download: subset
+    loader: tested
+    approved_for_download: true
+    facts:
+      doi: {value: UNKNOWN}
+      license: {value: "none stated; the publisher asks for citation", source: CALCE battery data page}
+      chemistry: {value: LCO / graphite, source: CALCE battery data page}
+      cell_model: {value: "CS2 prismatic, 1.1 Ah", source: CALCE battery data page}
+      cell_count: {value: "1 used", source: loader in healthhalo/calce.py}
+      channels: {value: "time, voltage, current", source: read from the file}
+      sampling: {value: UNKNOWN}
+      conditions: {value: "C/2 discharge", source: measured current}
+      temperature: {value: UNKNOWN}
+      capacity_label: {value: capacity of the same discharge, source: loader in healthhalo/calce.py}
+      eol_definition: {value: UNKNOWN}
+      access: {value: open download, source: CALCE battery data page}
+      size: {value: "4.35 MB transferred for one cell", source: data/raw/calce_cs2_8/SOURCE.json}
+    blockers:
+      - No licence stated, so the data is never redistributed.
+      - One LCO cell cannot validate accuracy.
+
+  - id: OXFORD-1
+    name: Oxford Battery Degradation Dataset 1
+    landing_page: https://ora.ox.ac.uk/objects/uuid:03ba4b01-cfed-46d3-9b1a-7d4a7bdf6fac
+    proposed_role: small cross-chemistry stress test
+    tier: B
+    download: none
+    loader: none
+    approved_for_download: false
+    facts:
+      doi: {value: "10.5287/bodleian:ko2kdmygg", source: arXiv 2610.41696 reference to the dataset}
+      license: {value: ODC-ODbL, source: Oxford ORA landing page}
+      chemistry: {value: NMC-LCO as reported by a secondary source, source: arXiv 2610.41696}
+      cell_model: {value: "Kokam 740 mAh pouch, reported by a secondary source", source: arXiv 2610.41696}
+      cell_count: {value: "8", source: arXiv 2610.41696}
+      channels: {value: UNKNOWN}
+      sampling: {value: UNKNOWN}
+      conditions: {value: UNKNOWN}
+      temperature: {value: "40 C, reported by a secondary source", source: arXiv 2610.41696}
+      capacity_label: {value: characterisation every 100 drive cycles, source: arXiv 2610.41696}
+      eol_definition: {value: UNKNOWN}
+      access: {value: open download, source: Oxford ORA landing page}
+      size: {value: 254 MB, source: Oxford ORA landing page}
+    blockers:
+      - Eight cells cannot support a per-cell reliability claim.
+      - Readme.txt not yet read.
+
+  - id: MATR-SEVERSON
+    name: Severson et al. fast-charging LFP dataset
+    landing_page: https://data.matr.io/1/
+    proposed_role: on hold
+    tier: D
+    download: none
+    loader: none
+    approved_for_download: false
+    facts:
+      doi: {value: UNKNOWN}
+      license: {value: UNKNOWN}
+      chemistry: {value: LFP / graphite, source: web search summary of secondary papers}
+      cell_model: {value: "A123 APR18650M1A, 1.1 Ah", source: web search summary of secondary papers}
+      cell_count: {value: "124", source: arXiv 2610.41696}
+      channels: {value: UNKNOWN}
+      sampling: {value: UNKNOWN}
+      conditions: {value: UNKNOWN}
+      temperature: {value: "30 C chamber", source: web search summary of secondary papers}
+      capacity_label: {value: UNKNOWN}
+      eol_definition: {value: UNKNOWN}
+      access: {value: UNKNOWN}
+      size: {value: UNKNOWN}
+    blockers:
+      - Licence not found; landing page needs JavaScript and was not readable.

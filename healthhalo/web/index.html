@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HEALTHHALO, EV battery intelligence research prototype">
+<title>HEALTHHALO</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body class="outside">
+<a class="skip" href="#main">Skip to content</a>
+<div class="entry">
+  <div id="stage" class="stage"></div>
+  <section id="intro" class="intro" aria-label="Opening film" hidden>
+    <p id="caption" class="caption" aria-live="off"></p>
+    <div id="mark" class="mark" aria-hidden="true"><b>HEALTHHALO</b><span>Intelligence Behind Every Charge.</span></div>
+    <p class="film-note">Illustrative animation. Not a real vehicle.</p>
+    <div class="film-buttons"><button id="sound" class="ghost" type="button">Sound off</button><button id="skip" type="button">Skip</button></div>
+  </section>
+  <div class="door">
+    <div class="door-brand"><img src="icon.svg" alt="" width="36" height="36"><p class="wordmark">HEALTHHALO</p><p>Intelligence Behind Every Charge.</p></div>
+    <div id="panel" class="panel"></div>
+    <div class="door-foot"><p id="demo-note" class="note">Demo mode. No SMS or call is sent.</p><button id="replay" class="text" type="button">Replay opening film</button></div>
+  </div>
+</div>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>HEALTHHALO</span><button id="menu" class="ghost" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>
+    <nav id="nav" aria-label="Pages"></nav>
+    <p id="mode" class="side-note"></p>
+  </aside>
+  <div class="page">
+    <header class="top">
+      <h1 id="title"></h1>
+      <div class="controls"><span id="who" class="muted"></span><button id="theme" class="ghost" type="button"></button><button id="logout" class="ghost" type="button">Sign out</button></div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="tip" class="tip" role="status" hidden></div>
+</body>
+</html>

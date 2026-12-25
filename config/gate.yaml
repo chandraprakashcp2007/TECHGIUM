@@ -1,0 +1,11 @@
+# Reliability gate used by the dashboard. Meaning and rationale: docs/decisions/0002-step2-protocol.md
+# nominal_coverage and warn_margin are baked in when models are fitted; after changing either,
+# rerun experiments/E02_baselines/run.py.
+nominal_coverage: 0.90
+max_half_width: 0.15
+warn_margin: 1.5
+abstain_ratio: 3.0
+missing_abstain: 0.20
+use_width: true
+use_quality: true
+use_current_reference: false   # needs a known commanded current

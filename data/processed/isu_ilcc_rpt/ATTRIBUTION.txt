@@ -1,0 +1,4 @@
+Derived from the ISU-ILCC Battery Aging Dataset, Li, Liu, Thelen, Tischer and Hu.
+https://doi.org/10.25380/iastate.22582234.v2 - licence CC BY 4.0
+Changes: 24 of 251 cells; only the reference tests (C/2 discharge trace and C/5 capacity),
+converted to CSV and NumPy files by healthhalo/isu.py. No values were altered.

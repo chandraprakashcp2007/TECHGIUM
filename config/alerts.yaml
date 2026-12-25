@@ -1,0 +1,14 @@
+# Alert rules. EXPERIMENTAL values for the bench circuit and dataset, not battery safety limits.
+# A real battery needs limits from its own datasheet or BMS supplier.
+source: Experimental configuration for the 3.3 V resistor bench in docs/hardware.md
+bench:                      # applies to mock and Arduino bench sessions only
+  max_current_ma: 50        # the supply's current limit
+  max_voltage_v: 3.6
+  max_temperature_c: 60     # resistor and board comfort, not a battery limit
+  temperature_disagreement_c: 3
+soh_notice_below: 0.80      # end-of-life definition used by the ISU-ILCC study
+repeat_after_s: 600         # the same event within this time updates one alert
+escalate_after_s: 120       # unacknowledged CRITICAL alerts go to the call channel
+max_calls_per_hour: 2
+retries: 3
+retry_wait_s: 30

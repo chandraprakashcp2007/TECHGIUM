@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+# data and generated outputs never enter Git; the registry does
+data/raw/*
+data/interim/
+data/processed/*
+!data/processed/isu_ilcc_rpt/
+data/models/
+data/app/
+backups/
+data/synthetic/*
+artifacts/*
+# small results that the application needs to run
+!artifacts/E[0-9][0-9]/
+!artifacts/S00/
+artifacts/E04/cases.csv.gz
+!**/.gitkeep
+*.log

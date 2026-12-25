@@ -1,0 +1,20 @@
+[
+["Tell me what SOH stands for","what_soh"],["What is meant by state of health of a cell?","what_soh"],["SOH அர்த்தம் என்ன?","what_soh"],
+["Could you explain remaining useful life?","what_rul"],["RUL என்பது என்ன?","what_rul"],
+["How is the battery doing right now?","status"],["Give me the present battery health","status"],["Is the battery in good condition?","status"],
+["என் பேட்டரி health இப்போ எப்படி இருக்கு?","status"],["பேட்டரி இப்போது எப்படி உள்ளது?","status"],["battery ippo epdi iruku","status"],["en battery health sollu","status"],
+["How much longer will this battery last?","rul"],["How many more days can I use it?","rul"],["இந்த பேட்டரி இன்னும் எத்தனை நாள் வரும்?","rul"],["innum evlo naal battery varum","rul"],
+["Why did I get this warning?","cause"],["What is the cause of the alert?","cause"],["இந்த எச்சரிக்கைக்கு காரணம் என்ன?","cause"],["yen warning vandhuchu","cause"],
+["Why has the battery health dropped?","decrease"],["Why is my battery losing capacity?","decrease"],["ஆரோக்கியம் ஏன் குறைந்தது?","decrease"],["battery health yen korayudhu","decrease"],
+["Can this data be trusted?","reliable"],["Are my sensors working properly?","reliable"],["இந்த தரவு நம்பகமானதா?","reliable"],["indha data-va nambalama","reliable"],
+["Why was no prediction given?","withheld"],["Why did the system withhold the number?","withheld"],["ஏன் கணிப்பு காட்டவில்லை?","withheld"],
+["What does the plus or minus mean?","interval"],["Explain the prediction interval","interval"],["இது எவ்வளவு துல்லியமானது?","interval"],
+["What should I look at first?","inspect"],["What do I need to check now?","inspect"],["நான் என்ன சரிபார்க்க வேண்டும்?","inspect"],["naan enna check pannanum","inspect"],
+["Show me the degradation history","history"],["How did the health change over time?","history"],["பேட்டரி வரலாற்றைக் காட்டு","history"],
+["What does the report tell me?","report"],["Which evidence grade is this?","report"],
+["Do I have any alerts?","alerts"],["எச்சரிக்கைகள் ஏதாவது உள்ளதா?","alerts"],
+["What is the live voltage?","live"],["Is the Arduino connected?","live"],["இப்போது வோல்டேஜ் எவ்வளவு?","live"],
+["How good is the model?","experiments"],["Show the benchmark numbers","experiments"],
+["My battery is smoking","safety"],["The battery caught fire","safety"],["பேட்டரியில் இருந்து புகை வருகிறது","safety"],["battery la irundhu pogai varudhu","safety"],
+["Which patent covers withholding battery health?",""],["How is the train and test split made?",""],["Who won the cricket match yesterday?",""],["Write me a poem about the sea",""]
+]
