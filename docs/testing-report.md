@@ -10,6 +10,7 @@ Date: 2026-12-25. Windows 11, Python 3.13, Edge. All tests were written and run 
 | Same tests in a fresh clone with a fresh install | 245 pass, 3 skipped (speech models are not in the repository) |
 | Production journey, on this computer, with a stand-in SMS provider | Pass, also after a restart |
 | Browser test, 24 pages, wide and phone size | **76 of 76 checks pass** |
+| Same browser test without 3D support | 73 of 76. The three 3D checks fail as expected; the page says that the browser cannot show 3D |
 | Planted faults, step 4 | 12 of 12 stopped after 2 missing tests were added |
 | Planted faults, step 3 | 15 of 15 stopped after 2 missing tests were added |
 | Planted faults, step 2 | 13 of 13 caught |
