@@ -1,0 +1,21 @@
+# docker compose -f deploy/compose.yaml --env-file .env up -d --build
+# One service: the server also delivers the pages, and the SQLite database lives in a volume.
+# Database updates run at start. They only add, and each one is a single transaction.
+name: healthhalo
+services:
+  healthhalo:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    image: healthhalo
+    env_file: ../.env
+    environment: { HEALTHHALO_MODE: production, PORT: "8765" }
+    ports: ["127.0.0.1:8765:8765"]   # put a TLS reverse proxy in front of this
+    volumes: ["app-data:/app/data/app"]
+    restart: unless-stopped
+    stop_grace_period: 20s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+volumes:
+  app-data:

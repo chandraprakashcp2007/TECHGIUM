@@ -1,0 +1,117 @@
+name: checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync python -m pytest -q -rs
+      - run: uv run --no-sync python scripts/check_dependencies.py
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: uv sync --frozen --no-dev
+      - run: |
+          uv run --no-sync python -m healthhalo serve &
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:8765/api/health; do sleep 1; done'
+          node tests/browser/ui.mjs http://127.0.0.1:8765 shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: browser-screenshots, path: shots }
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build the production image
+        run: docker compose -f deploy/compose.yaml build
+        env: { COMPOSE_ENV_FILES: .env.example }
+      - name: No secrets, databases, raw data or speech models in the image
+        run: |
+          docker history --no-trunc healthhalo | grep -iE "SECRET_KEY=|MSG91_KEY=|TOKEN=" && exit 1
+          docker run --rm --entrypoint sh healthhalo -c \
+            'find /app -not -path "*/.venv/*" \( -name ".env*" -o -name "*.key" -o -name "*.db" -o -name "*.pem" -o -path "*/data/raw*" -o -path "*/data/models*" \)' | tee found
+          test ! -s found
+          docker run --rm --entrypoint id healthhalo
+          docker image ls healthhalo
+      - name: Refuses to start without a secret key
+        run: |
+          docker run --rm healthhalo > out 2>&1 && exit 1
+          cat out; grep -q HEALTHHALO_SECRET_KEY out
+      - name: Start the stack, with a stand-in for the SMS provider
+        run: |
+          uv sync --frozen --no-dev
+          KEY=$(uv run --no-sync python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          cat > .env <<EOF
+          HEALTHHALO_SECRET_KEY=$KEY
+          HEALTHHALO_ADMIN_USER=deploy-check
+          HEALTHHALO_PUBLIC_URL=https://battery.example.org
+          HEALTHHALO_MSG91_KEY=stand-in
+          HEALTHHALO_MSG91_CODE_TEMPLATE=code
+          HEALTHHALO_MSG91_ALERT_TEMPLATE=alert
+          HEALTHHALO_MSG91_URL=http://host.docker.internal:9091/flow
+          EOF
+          printf 'services:\n  healthhalo:\n    extra_hosts: ["host.docker.internal:host-gateway"]\n' > override.yaml
+          docker compose -f deploy/compose.yaml -f override.yaml up -d --wait --wait-timeout 90
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765
+      - name: Stops cleanly, restarts, and keeps its data
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          $DC stop
+          test "$(docker inspect -f '{{.State.ExitCode}}' $($DC ps -aq))" = 0
+          sleep 31   # a new code may be asked for after 30 seconds
+          $DC up -d --wait --wait-timeout 90
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --again
+      - name: Recovers from a crash
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          docker kill --signal=KILL $($DC ps -q) && $DC up -d --wait --wait-timeout 90
+          curl -sf http://127.0.0.1:8765/api/health
+      - name: Restore a backup inside the container
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          $DC stop
+          $DC run --rm --no-deps healthhalo sh -c '.venv/bin/python -m healthhalo restore --file $(ls data/app/backups/*.db | tail -1)'
+          $DC up -d --wait --wait-timeout 90
+          curl -sf http://127.0.0.1:8765/api/health
+      - if: always()
+        run: docker compose -f deploy/compose.yaml -f override.yaml logs --tail 60
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          arduino-cli lib install OneWire
+          arduino-cli compile --fqbn arduino:avr:uno --warnings all hardware/arduino/healthhalo_sensors
+          arduino-cli compile --fqbn arduino:avr:uno --warnings all hardware/arduino/healthhalo_node

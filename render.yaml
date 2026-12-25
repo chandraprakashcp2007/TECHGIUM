@@ -1,0 +1,22 @@
+# Render blueprint. Creating it costs money: a disk needs a paid instance. See docs/install.md.
+services:
+  - type: web
+    name: healthhalo
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: starter
+    numInstances: 1            # sign-in limits and live sessions are held by one process
+    autoDeployTrigger: "off"   # deploy a chosen commit by hand after its checks have passed
+    healthCheckPath: /api/health
+    disk: { name: app-data, mountPath: /app/data/app, sizeGB: 1 }
+    envVars:
+      - { key: HEALTHHALO_MODE, value: production }
+      - { key: HEALTHHALO_LOG_STDOUT, value: "1" }
+      - { key: HEALTHHALO_PROXIES, value: 10.0.0.0/8 }   # verify on the preview, see docs/install.md
+      - { key: HEALTHHALO_SECRET_KEY, sync: false }
+      - { key: HEALTHHALO_ADMIN_USER, sync: false }
+      - { key: HEALTHHALO_MSG91_KEY, sync: false }
+      - { key: HEALTHHALO_MSG91_CODE_TEMPLATE, sync: false }
+      - { key: HEALTHHALO_MSG91_ALERT_TEMPLATE, sync: false }
