@@ -1,0 +1,19 @@
+# Copy to /etc/systemd/system/, change the user and paths, then:
+#   sudo systemctl enable --now healthhalo
+# Not tested on a Raspberry Pi yet.
+[Unit]
+Description=HEALTHHALO battery intelligence (local only)
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/healthhalo
+ExecStart=/home/pi/healthhalo/.venv/bin/python -m healthhalo serve
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

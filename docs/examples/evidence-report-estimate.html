@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery Health Evidence Report G28C1</title>
+<style>
+@page { size: A4; margin: 14mm; }
+* { box-sizing: border-box; }
+body { font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: #111820; background: #fff;
+  max-width: 780px; margin: 0 auto; padding: 32px 24px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  border-bottom: 2px solid #111820; padding-bottom: 12px; }
+h1 { font: 600 26px/1.2 Georgia, serif; margin: 0; }
+h2 { font: 600 16px/1.3 Georgia, serif; margin: 24px 0 8px; }
+.brand { font-weight: 600; color: #176b66; }
+.big { font: 600 44px/1.1 Georgia, serif; margin: 20px 0 8px; }
+.big.none { font-size: 30px; }
+.note, footer { color: #56636f; font-size: 12.5px; }
+.banner { border: 1px solid #94651b; background: #f5eedc; padding: 8px 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0;
+  border-bottom: 1px solid #e2e7e8; }
+th { font-weight: 600; } table:not(.grid) th { width: 130px; }
+ul { margin: 0; padding-left: 20px; }
+footer { margin-top: 24px; border-top: 1px solid #e2e7e8; padding-top: 12px;
+  overflow-wrap: anywhere; }
+h2, table, .banner { break-inside: avoid; }
+@media print { body { padding: 0; font-size: 13px; } h2 { margin-top: 16px; } }
+</style></head><body>
+<header><h1>Battery Health Evidence Report</h1><span class="brand">HEALTHHALO</span></header>
+<p class="big">94.1%</p><p>State of health, as a share of rated capacity.<br>90% prediction interval: <b>83.3% to 105.0%</b></p><p class="note">Average coverage for clean records from new cells like the calibration cells. Not a guarantee for this battery, and not valid for corrupted input.</p>
+<h2>Reasons and warnings</h2><ul><li>None.</li></ul>
+<h2>Evidence</h2><table><tr><th>Source</th><td>ISU-ILCC Battery Aging Dataset, doi 10.25380/iastate.22582234.v2, CC BY 4.0</td></tr><tr><th>Cell</th><td>G28C1, reference test 4 (day 26)</td></tr><tr><th>Assessed</th><td>2026-12-25 14:05:32 UTC</td></tr><tr><th>Decision</th><td>NORMAL (status ISSUED)</td></tr><tr><th>Evidence grade</th><td>B. All checks pass. The model is validated only on held-out cells of one dataset.</td></tr><tr><th>Method</th><td>linear regression on partial-window charge, version 0.1.0+bf9a2ebc</td></tr><tr><th>Model run</th><td>E02-20261225T140038Z-fe5e59</td></tr><tr><th>Validation</th><td>Held-out cell; internal validation on one dataset only</td></tr></table>
+<h2>Sensor quality</h2><p>No check exceeded its limit. Checks run: Missing values, Data gap, Sampling interval, Timestamp order, Stuck voltage, Voltage jump, Voltage noise, Current jump, Current noise, Voltage-charge consistency.</p>
+<h2>Limitations</h2><ul><li>Research prototype. Not a certification, safety device or warranty assessment.</li><li>Validated only on held-out cells from one laboratory dataset of 24 NMC/graphite cells.</li><li>Intervals describe average coverage on clean records. They are not valid for faulty input.</li><li>Current gain and bias faults can pass every check unless the true test current is known.</li><li>No temperature channel exists in the source dataset.</li></ul>
+<footer>This is a research prototype report, not an official or accredited battery certificate.
+<br>Evidence fingerprint (SHA-256, not a signature): 31eefc33b5133cb37fefb7fe41e5a2050e3f9612723637587337da5e7ebf659f</footer>
+</body></html>
