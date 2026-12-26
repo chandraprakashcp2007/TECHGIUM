@@ -208,6 +208,8 @@ class Database:
             raise FileExistsError(target)
         with self._lock, sqlite3.connect(target) as copy:
             self._c.backup(copy)
+            # The copy would inherit write-ahead logging, and then needs a writable folder to be read.
+            copy.execute("PRAGMA journal_mode=DELETE")
         copy.close()
         return target
 
@@ -217,7 +219,11 @@ class Database:
 
         Stop the server first.
         """
-        with sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True) as c:
+        log = source.with_name(source.name + "-wal")
+        if log.exists() and log.stat().st_size:
+            raise ValueError(f"{source} is in use or was not closed properly; make a backup first")
+        # immutable: also readable from a folder without write permission
+        with sqlite3.connect(f"{source.resolve().as_uri()}?immutable=1", uri=True) as c:
             healthy = c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
             version = c.execute("PRAGMA user_version").fetchone()[0]
         c.close()

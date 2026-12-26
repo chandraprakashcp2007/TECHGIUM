@@ -102,7 +102,8 @@ jobs:
           EOF
           printf 'services:\n  healthhalo:\n    extra_hosts: ["host.docker.internal:host-gateway"]\n' > override.yaml
           docker compose -f deploy/compose.yaml -f override.yaml up -d --wait --wait-timeout 90
-          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 | tee result
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 | tee result ||
+            { grep -v '^ok' result | sed 's/^/::error::/'; exit 1; }
           echo "::notice title=Production journey in the container::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
       - name: Stops cleanly, restarts, and keeps its data
         run: |

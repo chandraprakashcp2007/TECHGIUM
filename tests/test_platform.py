@@ -990,6 +990,38 @@ def test_backup_and_restore(tmp_path, monkeypatch):
     assert (tmp_path / "app" / "healthhalo.db").exists()
 
 
+def test_backup_is_complete_in_one_file_and_restores_from_a_read_only_folder(tmp_path):
+    db = Database(tmp_path / "a.db")
+    db.audit("first")
+    folder = tmp_path / "readonly"
+    new = db.backup(folder / "new.db")
+    assert db.one("PRAGMA journal_mode")["journal_mode"] == "wal"  # the live one is unchanged
+    db.audit("second")
+    # Backups made before this fix still carry the write-ahead mark.
+    old = folder / "old.db"
+    db.close()
+    old.write_bytes((tmp_path / "a.db").read_bytes())
+    assert old.read_bytes()[18:20] == b"\x02\x02" and new.read_bytes()[18:20] == b"\x01\x01"
+    folder.chmod(0o555)
+    try:
+        for source, rows in ((new, 1), (old, 2)):
+            Database.restore(source, tmp_path / f"{rows}.db")
+            copy = Database(tmp_path / f"{rows}.db")
+            assert len(copy.all("SELECT * FROM audit")) == rows
+            copy.close()
+        assert sorted(p.name for p in folder.iterdir()) == ["new.db", "old.db"]
+    finally:
+        folder.chmod(0o755)
+
+
+def test_a_database_in_use_is_not_taken_as_a_backup(tmp_path):
+    db = Database(tmp_path / "live.db")
+    db.audit("not yet merged")
+    with pytest.raises(ValueError, match="in use"):
+        Database.restore(tmp_path / "live.db", tmp_path / "b.db")
+    db.close()
+
+
 def test_errors_are_counted_for_administrators(client):
     import logging
 

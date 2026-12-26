@@ -134,10 +134,16 @@ def main():
     consent = {"browser": False, "sms": True, "call": False, "email": False, "voice": False}
     c("/api/profile", {"language": "ta", "consent": consent})
     c("/api/alerts/test", {})
+    # The alert worker may send the message just after the reply. Exactly one must arrive, not two.
     # A repeated test alert within ten minutes is merged, so only the first run sends a message.
+    due = before + (not args.app and not args.again)
+    end = time.monotonic() + 15
+    while len(sent) < due and time.monotonic() < end:
+        time.sleep(0.1)
+    time.sleep(1)
     check(
         "no SMS without a number" if args.app else "alert by SMS after consent",
-        args.again or len(sent) == before + (not args.app),
+        len(sent) == due,
     )
     events = c(f"/api/passport/{cell['cell']}")[1]["events"]
     if args.again:
