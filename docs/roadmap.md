@@ -10,19 +10,20 @@ Each step ends with a report and needs the owner's approval to continue.
 | **4. Release preparation** | External checks, provider adapters, Docker, CI, publication | See [tracker](MASTER_IMPLEMENTATION_TRACKER.md) |
 | 5. Go live | Hosting account, SMS provider, preview, production | [Checks after deployment](deployment.md#check-after-deployment) pass |
 | 6. Bench hardware | Arduino and Pi with a resistor circuit | [Test report](hardware-test-report.md) filled in; no batteries |
-| 7. Confirm the finding | Library search, more cells, UConn-ILCC external test | Protocol committed before testing |
+| 7. Confirm the finding | Library search, more cells, UConn-ILCC external test, one reference test per battery (E15) | Protocol committed before testing |
 | 8. Battery test | The [selected cell](battery-selection.md) in a supervised laboratory | Laboratory signs the plan |
 
 ## Needs the owner
 
-1. The official statement of challenge TG0902122.
-2. An SMS provider account and DLT registration, and a hosting account with billing.
+1. The rules of the next TECHgium round, from the portal's login.
+2. An Oracle Cloud account for [free hosting](free-hosting.md). For real SMS and calls: a provider and DLT
+   registration.
 3. The bench parts in [hardware.md](hardware.md), and a computer that may run the Arduino IDE.
 4. A battery laboratory for the cell test.
 5. A native Tamil speaker to review [messages.py](../healthhalo/messages.py),
    [tamil.py](../healthhalo/tamil.py) and [halo.py](../healthhalo/halo.py).
 6. Library access for the prior-art search, and approval for more data: UConn-ILCC is 7.6 GB.
-7. A licence for the project's own code.
+7. A choice of [licence](decisions/0006-licence.md) for the project's own code.
 
 ## Open decisions
 

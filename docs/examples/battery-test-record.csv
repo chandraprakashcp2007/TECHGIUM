@@ -1,0 +1,2 @@
+record_type,test_id,date_utc,laboratory,operator_initials,cell_id,maker,model,date_code,step,cycle,set_current_a,cutoff_v,ambient_c,cell_temp_max_c,start_voltage_v,end_voltage_v,duration_s,capacity_ah,capacity_u_k1_percent,tester_id,calibration_due,raw_file,raw_sha256,stopped_early,remarks
+EXAMPLE NOT MEASURED,T001,2027-01-15T09:00:00Z,,,CELL-01,Samsung,INR18650-20R,,C5_discharge,1,0.4,2.75,23.0,,,,,,,,,,,no,Delete this row before use

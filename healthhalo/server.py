@@ -14,13 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from healthhalo import __version__, batteryc, registry, report
-from healthhalo.api import Hub, install, need, origin
-from healthhalo.serial_link import FAULTS
+from healthhalo.api import Family, Hub, install, need, origin
+from healthhalo.serial_link import FAULTS, Fault
 from healthhalo.service import LIMITATIONS, NotReady, Service
 from healthhalo.settings import Settings
 
 WEB = Path(__file__).parent / "web"
-Family = Literal[tuple(batteryc.FAMILIES)]
 Level = Annotated[int, Query(ge=0, le=5)]
 Seed = Annotated[int, Query(ge=0, le=9999)]
 
@@ -38,7 +37,7 @@ class StartLive(Body):
 
 
 class Inject(Body):
-    fault: Literal[FAULTS] | None
+    fault: Fault | None
 
 
 def create_app(service: Service | None = None, settings: Settings | None = None) -> FastAPI:
@@ -135,7 +134,9 @@ def create_app(service: Service | None = None, settings: Settings | None = None)
 
     @app.get("/api/experiments/{experiment}")
     def experiment(
-        experiment: Literal["E02", "E04", "E07", "E08", "E09", "E10", "E11", "E12", "E13", "E14"],
+        experiment: Literal[
+            "E02", "E04", "E07", "E08", "E09", "E10", "E11", "E12", "E13", "E14", "E15"
+        ],
     ):
         manifest, metrics = svc.latest(experiment)
         return {"manifest": manifest, "metrics": metrics}

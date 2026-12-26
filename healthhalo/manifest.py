@@ -7,6 +7,7 @@ import json
 import platform
 import subprocess
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -37,7 +38,7 @@ def write_manifest(
     config: dict[str, Any],
     is_synthetic: bool,
     limitations: list[str],
-    inputs: list[Path] = (),
+    inputs: Sequence[Path] = (),
 ) -> Path:
     """Hash everything already in out_dir and record it. Call last; never overwrites."""
     status = _git("status", "--porcelain")

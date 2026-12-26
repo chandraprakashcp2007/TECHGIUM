@@ -68,6 +68,8 @@ class LanguageModel:
             with urllib.request.urlopen(call, timeout=self.timeout) as r:
                 text = json.loads(r.read(200_000))["choices"][0]["message"]["content"]
             found = re.search(r"\{.*\}", text, re.DOTALL)
+            if found is None:
+                return None
             answer = AssistantResponse(text=json.loads(found[0])["text"],
                                        status=request.assessment.status)  # fmt: skip
             return render(request, answer)

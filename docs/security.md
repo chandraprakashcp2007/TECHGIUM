@@ -1,7 +1,7 @@
 # Security report
 
-Scope: the application on one computer. Checks were automated tests, planted faults and a browser run
-by the developer. **No independent penetration test has been done.**
+Reviewed internally on 2026-12-26. Checks were code review, automated tests, planted faults and a browser
+run by the developer. **No independent penetration test has been done.**
 
 ## Threat model
 
@@ -20,6 +20,33 @@ database file, and the hosting company, which can read everything the server can
 **Not defended:** a person with control of the server, a hosting company acting badly, SIM swapping, and
 a sensor that is wrong by a constant amount. The last one is a finding, not only a gap:
 [model evaluation](model-evaluation.md).
+
+## Findings of this review
+
+| # | Severity | Finding | State |
+|---|---|---|---|
+| 1 | High | In production, whoever first registered the administrator's name became administrator | **Fixed.** Needs the invitation code |
+| 2 | Medium | Database, backups, logs and recordings could be read by other users of a Linux server | **Fixed.** Files are readable by their owner only |
+| 3 | Medium | SMS was the only second check. It can be intercepted and needs a paid provider | **Fixed.** The free server uses an authenticator app |
+| 4 | Low | The security token was compared in a way that could leak timing | **Fixed** |
+| 5 | Low | One secret key encrypts and signs, and there is no tool to change it | Open. A leak means new accounts |
+| 6 | Low | Styles may be inline in the content policy. Scripts may not | Accepted. Charts need it |
+| 7 | Low | Backups stay on the same disk and are not encrypted as a whole | Open. Copy them off the server |
+
+No critical finding. None of high severity is open.
+
+| Area checked | Result |
+|---|---|
+| Sign-in, roles, sessions, passwords | See protections below; finding 1 |
+| One-time codes and rate limits | Limits hold. After 20 wrong app codes in a day an account must wait |
+| CORS, CSRF, script and SQL injection | No cross-origin access is offered; every query uses parameters; no `innerHTML` or `eval` |
+| Server-side requests (SSRF) | No route accepts an address. Provider and language-model addresses come from settings |
+| Uploads | One type: WAV, size and format checked, kept in memory |
+| Webhooks | Signed or keyed; can only change a delivery status |
+| Serial port | Only `COM…`, `/dev/ttyACM…` or `/dev/ttyUSB…`, engineers only |
+| Headers and HTTPS | Set by the app; TLS by the host. **HTTPS was never tested on a public server** |
+| Errors | Visitors see a short text, never a trace |
+| Dependencies | 43 packages, none with a known vulnerability in OSV |
 
 ## Protections
 
@@ -42,7 +69,10 @@ a sensor that is wrong by a constant amount. The last one is a finding, not only
 | Calls to people who did not agree | A contact must give back a code first; agreement is read again before each call; opt-out is permanent | Yes |
 | Code requests that run up a bill | Limits per address and per phone; at most 200 codes a day, contact invitations included | Yes |
 | Secrets in the repository or image | Allow-list for the image, ignore rules, secret scan | Yes |
-| Production without SMS | Refuses sign-in | Yes |
+| Production without SMS or app sign-in | Refuses sign-in | Yes |
+| Strangers opening accounts | Invitation code, when set. Always needed with app sign-in | Yes |
+| Guessing app codes | Each code works once, one step of clock error, 20 wrong codes a day | Yes |
+| Lost phone or password with app sign-in | Recovery key of 128 bits, used once, stored as a keyed hash; signs out every session | Yes |
 
 27 faults were planted in copies of the code, such as removing the CSRF check or the consent check.
 The tests or a second safeguard stopped every one, after four missing tests were added.
@@ -73,8 +103,9 @@ These pages were read on 2026-12-25. Prices and rules change.
 - In demo mode, anyone at the computer can read the code. Demo mode is not a login for real data.
 - Without `HEALTHHALO_SECRET_KEY`, demo mode keeps its key in the data folder, beside the database.
 - Rate limits per address are kept in memory and reset at restart. Account locks are stored.
-- SMS codes can be intercepted through SIM swapping. An authenticator app would be stronger.
+- SMS codes can be intercepted through SIM swapping. The authenticator app avoids this.
+- An authenticator code can still be given away on a fake page. Passkeys would prevent that.
 - SQLite is not encrypted as a whole. Chat text and usernames are readable in the file.
-- Dependencies are pinned. On 2026-12-25 the public OSV database listed no known vulnerability for the
+- Dependencies are pinned. On 2026-12-26 the public OSV database listed no known vulnerability for the
   43 Python packages or three.js 0.188.0. Repeat with `scripts/check_dependencies.py`.
 - The Arduino link has a checksum against accidents, not against tampering.

@@ -17,6 +17,8 @@ services:
       - { key: HEALTHHALO_PROXIES, value: 10.0.0.0/8 }   # verify on the preview, see docs/install.md
       - { key: HEALTHHALO_SECRET_KEY, sync: false }
       - { key: HEALTHHALO_ADMIN_USER, sync: false }
+      - { key: HEALTHHALO_INVITE, sync: false }          # 16 or more characters
+      - { key: HEALTHHALO_SIGNIN, value: sms }           # "app" only after the owner approves it
       - { key: HEALTHHALO_MSG91_KEY, sync: false }
       - { key: HEALTHHALO_MSG91_CODE_TEMPLATE, sync: false }
       - { key: HEALTHHALO_MSG91_ALERT_TEMPLATE, sync: false }

@@ -10,10 +10,11 @@ Unknown fields are refused. Interactive API pages are switched off.
 | Route | Purpose | Role |
 |---|---|---|
 | `GET /api/health` | Status, version, mode | Open |
-| `POST /api/auth/register`, `login` | `username, password, country, phone` → challenge | Open |
+| `POST /api/auth/register`, `login` | `username, password, country, phone` → challenge. Production: `invite` when one is set. With sign-in by app: no phone, and `setup` at the first sign-in | Open |
 | `POST /api/auth/verify` | `challenge, code` → session cookie | Open |
 | `POST /api/auth/resend`, `recover`, `reset` | New code; password recovery | Open |
-| `GET /api/auth/me` | Current user and mode | Open |
+| `POST /api/auth/recovery-key` | `username, recovery_key, password`. Only with sign-in by app | Open |
+| `GET /api/auth/me` | Current user, mode, sign-in method | Open |
 | `POST /api/auth/logout` | `everywhere` ends all sessions | Any |
 | `POST /api/profile` | Language and consent | Any |
 | `GET /api/security` | Own sessions and account events | Any |

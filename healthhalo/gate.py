@@ -66,7 +66,8 @@ def decide(
     config: GateConfig,
     externally_validated: bool = False,
 ) -> Verdict:
-    stop, warn = [], []
+    stop: list[str] = []
+    warn: list[str] = []
     if not in_scope:
         stop.append("The signal does not come from a validated battery test.")
     elif not window_covered:
@@ -96,8 +97,10 @@ def to_assessment(
     provenance: dict[str, str],
 ) -> HealthAssessment:
     """Build the only object channels may read. An abstention drops the number here."""
-    estimates = ()
+    estimates: tuple[Estimate, ...] = ()
     if verdict.decision is not Decision.ABSTAIN:
+        if value is None or half_width is None:
+            raise ValueError("an accepted estimate needs a value and an interval")
         estimates = (
             Estimate(
                 quantity="SOH",

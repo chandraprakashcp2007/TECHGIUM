@@ -1,0 +1,8 @@
+#cloud-config
+# Paste this whole file into the "cloud-init script" box when you create the Ubuntu 24.04 server.
+# It holds no secrets: keys are made on the server itself. Progress: /var/log/cloud-init-output.log
+package_update: true
+packages: [git]
+runcmd:
+  - [git, clone, "https://github.com/chandraprakashcp2007/TECHGIUM.git", /opt/healthhalo]
+  - [bash, /opt/healthhalo/deploy/server/setup.sh]

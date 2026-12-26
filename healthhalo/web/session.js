@@ -57,18 +57,38 @@ function form(title, lead, fields, action, send, links) {
 let entered;
 const login = () => form("Sign in", null, [
   field("Username", { name: "username", autocomplete: "username", maxlength: "32" }),
-  field("Password", { name: "password", type: "password", autocomplete: "current-password" }), phoneFields()],
-  "Send code", async (d) => code(await api("/api/auth/login", d), "Sign in"),
+  field("Password", { name: "password", type: "password", autocomplete: "current-password" }), state.app ? null : phoneFields()].filter(Boolean),
+  state.app ? "Continue" : "Send code", async (d) => code(await api("/api/auth/login", d), "Sign in"),
   [["Create an account", register], ["Forgot password", recover]]);
 const register = () => form("Create an account", null, [
   field("Username", { name: "username", autocomplete: "username", maxlength: "32" }, "3 to 32 letters, numbers, dots or dashes"),
-  field("Password", { name: "password", type: "password", autocomplete: "new-password", minlength: "10" }, "At least 10 characters"), phoneFields()],
+  field("Password", { name: "password", type: "password", autocomplete: "new-password", minlength: "10" }, "At least 10 characters"), state.app ? null : phoneFields(),
+  state.invite ? field("Invitation code", { name: "invite", autocomplete: "off", maxlength: "200" }, "From the person who runs this server") : null].filter(Boolean),
   "Create account", async (d) => code(await api("/api/auth/register", d), "Verify"), [["I have an account", login]]);
-const recover = () => form("Reset password", "We send a code to the phone number on the account.", [
+const recover = () => state.app ? recoverWithKey() : form("Reset password", "We send a code to the phone number on the account.", [
   field("Username", { name: "username", autocomplete: "username" }), phoneFields()],
   "Send code", async (d) => code(await api("/api/auth/recover", d), "Reset", true), [["Back to sign in", login]]);
 
+const recoverWithKey = () => form("Recover your account", "Use the recovery key you saved when you set up the app. It works once.", [
+  field("Username", { name: "username", autocomplete: "username" }),
+  field("Recovery key", { name: "recovery_key", autocomplete: "off", spellcheck: "false" }),
+  field("New password", { name: "password", type: "password", autocomplete: "new-password", minlength: "10" }, "At least 10 characters")],
+  "Reset", async (d) => { await api("/api/auth/recovery-key", d); login(); }, [["Back to sign in", login]]);
+
+function appCode(sent) {
+  const s = sent.setup;
+  const steps = s ? h("div", { class: "demo" },
+    h("p", {}, "1. Add this key to an authenticator app (type: time-based). On this phone, ", h("a", { href: s.link }, "open the app"), "."),
+    h("output", { id: "app-secret" }, s.secret.match(/.{4}/g).join(" ")),
+    h("p", {}, "2. Save this recovery key somewhere safe. It is shown only now."),
+    h("output", { id: "recovery-key" }, s.recovery_key)) : null;
+  form(s ? "Set up your app" : "Enter the code", s ? "Signing in needs your password and a code from an app on your phone." : "Open your authenticator app.", [steps,
+    field("6-digit code from the app", { name: "code", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]{6}", maxlength: "6", class: "otp" })].filter(Boolean),
+    "Sign in", async (d) => { state.user = await api("/api/auth/verify", { challenge: sent.challenge, code: d.code }); entered(); }, [["Back to sign in", login]]);
+}
+
 function code(sent, action, reset = false) {
+  if (sent.method === "app") { appCode(sent); return; }
   let challenge = sent.challenge;
   const demo = h("div", { class: "demo" });
   const show = (x) => demo.replaceChildren(...(x.demo_code

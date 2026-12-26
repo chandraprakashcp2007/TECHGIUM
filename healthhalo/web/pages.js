@@ -308,14 +308,14 @@ export async function profile() {
     if (consent.browser && "Notification" in window && Notification.permission === "default") await Notification.requestPermission();
     try { await api("/api/profile", { language: lang.value, consent }); Object.assign(u, { language: lang.value, consent }); toast("Saved", "ok"); } catch (x) { toast(x.message, "stop"); }
   } }, h("label", { class: "field" }, "Alert and assistant language", lang), h("fieldset", {}, h("legend", {}, "Ways you agree to be contacted"), ...boxes), h("button", {}, "Save"));
-  return [row(card("c5", "Account", facts([["Username", u.username], ["Role", u.role], ["Phone", `Ends in ${u.phone_hint}`], ["Member since", when(u.created_at)]])),
+  return [row(card("c5", "Account", facts([["Username", u.username], ["Role", u.role], ["Phone", u.phone_hint ? `Ends in ${u.phone_hint}` : "Not stored"], ["Member since", when(u.created_at)]])),
     card("c7", "Messages", save, note("In-app alerts are always on. Everything else is off until you turn it on. You can withdraw at any time."))), await contactsCard()];
 }
 export async function security() {
   const d = await api("/api/security");
   return [row(card("c6", "Signed-in sessions", table(["Started", "Last used", "Ends"], d.sessions.map((x) => [when(x.created_at), when(x.seen_at), when(x.expires_at)])),
     h("div", {}, h("button", { type: "button", onclick: act(async () => { await api("/api/auth/logout", { everywhere: true }); state.signedOut(); }) }, "Sign out everywhere"))),
-    card("c6", "How your account is protected", h("ul", { class: "reasons" }, ["Passwords are stored as Argon2id hashes.", "Your phone number is encrypted.", "Every sign-in needs a one-time code: 5 minutes, 5 attempts.", "5 wrong passwords lock the account for 15 minutes.", "Sessions end after 1 hour without use, or after 12 hours.", state.mode === "demo" ? "Demo mode shows codes on screen, so it is not secure for real use." : "Codes go only to your phone."].map((t) => h("li", {}, t))))),
+    card("c6", "How your account is protected", h("ul", { class: "reasons" }, ["Passwords are stored as Argon2id hashes.", state.app ? "No phone number is stored for your account." : "Your phone number is encrypted.", state.app ? "Every sign-in needs a code from your authenticator app. Each code works once." : "Every sign-in needs a one-time code: 5 minutes, 5 attempts.", "5 wrong passwords lock the account for 15 minutes.", "Sessions end after 1 hour without use, or after 12 hours.", state.mode === "demo" ? "Demo mode shows codes on screen, so it is not secure for real use." : state.app ? "Your recovery key resets a forgotten password or a lost phone." : "Codes go only to your phone."].map((t) => h("li", {}, t))))),
     card("c12", "Recent account activity", table(["Time", "Event", "Detail"], d.events.map((x) => [when(x.at), x.action, x.detail])))];
 }
 export async function settings() {
@@ -335,7 +335,7 @@ export async function admin() {
   return [row(card("c8", "Users", table(["Username", "Role", "Phone", "Status", ""], d.users.map((u) => {
     const role = h("select", { "aria-label": `Role of ${u.username}` }, ["viewer", "engineer", "admin"].map((r) => h("option", { selected: r === u.role }, r)));
     const send = (disabled) => act(async () => { await api(`/api/admin/users/${u.id}`, { role: role.value, disabled }); rerender(); }, "Saved");
-    return [u.username, role, `Ends in ${u.phone_hint}`, u.disabled ? pill("stop", "Disabled") : !u.verified ? pill("info", "Unverified") : pill("ok", "Active"), h("div", { class: "controls" }, h("button", { type: "button", class: "ghost", onclick: send(!!u.disabled) }, "Save role"), h("button", { type: "button", class: "ghost", onclick: send(!u.disabled) }, u.disabled ? "Enable" : "Disable"))];
+    return [u.username, role, u.phone_hint ? `Ends in ${u.phone_hint}` : "None", u.disabled ? pill("stop", "Disabled") : !u.verified ? pill("info", "Unverified") : pill("ok", "Active"), h("div", { class: "controls" }, h("button", { type: "button", class: "ghost", onclick: send(!!u.disabled) }, "Save role"), h("button", { type: "button", class: "ghost", onclick: send(!u.disabled) }, u.disabled ? "Enable" : "Disable"))];
   }))), card("c4", "System", facts([["Mode", y.mode], ["Running for", `${Math.round(y.uptime_s / 60)} min`], ["Errors since start", y.errors ? `${y.errors}, last ${when(y.last_error_at)}` : "0"], ["Python", y.python], ["Database version", String(y.database_version)], ...Object.entries(y.channels).map(([k, v]) => [k, v]), ["Language model", y.language_model ?? "None (templates only)"]]),
     h("button", { type: "button", onclick: act(async () => { const b = await api("/api/admin/backup", {}); toast(`Backup ${b.file} saved`, "ok"); }) }, "Back up database"))),
     card("c12", "Audit log", table(["Time", "User", "Event", "Detail"], d.audit.map((x) => [when(x.at), x.username ?? "", x.action, x.detail])))];

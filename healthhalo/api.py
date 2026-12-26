@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from healthhalo import __version__, batteries, batteryc, documents, registry
 from healthhalo.alerts import AlertConfig, Alerts
@@ -31,7 +31,8 @@ from healthhalo.voice import BadAudio, Voice, VoiceUnavailable
 LOG = logging.getLogger("healthhalo")
 COOKIE = "hh_session"
 PUBLIC = {"/api/health", "/api/auth/register", "/api/auth/login", "/api/auth/verify",
-          "/api/auth/resend", "/api/auth/recover", "/api/auth/reset", "/api/auth/me"}  # fmt: skip
+          "/api/auth/resend", "/api/auth/recover", "/api/auth/reset", "/api/auth/recovery-key",
+          "/api/auth/me"}  # fmt: skip
 MAX_BODY, MAX_AUDIO = 64_000, 3_000_000
 STOP_PAGE = ('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width">'
              "<title>HEALTHHALO</title><body style='font:18px sans-serif;max-width:32em;margin:3em auto;"
@@ -40,7 +41,14 @@ ROLES = {"viewer": 0, "engineer": 1, "admin": 2}
 UNRELIABLE = {"Missing values", "Data gap", "Stuck voltage", "Device restart",
               "Current sensor not responding", "Temperature sensor not responding"}  # fmt: skip
 
-Family = Literal[tuple(batteryc.FAMILIES)]
+
+def _known(family: str) -> str:
+    if family not in batteryc.FAMILIES:
+        raise ValueError("unknown fault family")
+    return family
+
+
+Family = Annotated[str, AfterValidator(_known)]
 Level = Annotated[int, Query(ge=0, le=5)]
 Seed = Annotated[int, Query(ge=0, le=9999)]
 Language = Literal["en", "ta", "tanglish"]
@@ -53,8 +61,18 @@ class Body(BaseModel):
 class Credentials(Body):
     username: str = Field(max_length=64)
     password: str = Field(max_length=256)
-    country: str = Field(max_length=5)
-    phone: str = Field(max_length=20)
+    country: str = Field("", max_length=5)
+    phone: str = Field("", max_length=20)
+
+
+class Register(Credentials):
+    invite: str = Field("", max_length=200)
+
+
+class RecoveryKey(Body):
+    username: str = Field(max_length=64)
+    recovery_key: str = Field(max_length=100)
+    password: str = Field(max_length=256)
 
 
 class Code(Body):
@@ -214,7 +232,7 @@ class Hub:
     def _watch_silence(self) -> None:
         s = self.service.session
         silent = bool(s and s.state == "running" and time.monotonic() - s.last_line_at > 5)
-        if silent and not self._silent:
+        if s and silent and not self._silent:
             self.alerts.raise_("connection", "DATA UNRELIABLE", origin=origin(s), battery=s.label,
                                evidence={"check": "Silent device", "detail": "no line for 5 s"})  # fmt: skip
         self._silent = silent
@@ -275,7 +293,8 @@ def install(app: FastAPI, hub: Hub) -> None:
         if path not in PUBLIC and not path.startswith("/api/webhooks/"):
             if not user:
                 return JSONResponse({"detail": "Please sign in."}, 401)
-            if request.method != "GET" and request.headers.get("x-csrf-token") != user["csrf"]:
+            sent = request.headers.get("x-csrf-token", "").encode()
+            if request.method != "GET" and not hmac.compare_digest(sent, user["csrf"].encode()):
                 return JSONResponse({"detail": "Missing security token. Reload the page."}, 403)
         return await call_next(request)
 
@@ -324,9 +343,9 @@ def routes(hub: Hub, auth: Auth, db: Database) -> APIRouter:
     # --- accounts -------------------------------------------------------------------------
 
     @r.post("/api/auth/register")
-    def register(body: Credentials, request: Request):
+    def register(body: Register, request: Request):
         slow_down(request, "register", 6, 600)
-        return auth.register(body.username, body.password, body.country, body.phone)
+        return auth.register(body.username, body.password, body.country, body.phone, body.invite)
 
     @r.post("/api/auth/login")
     def login(body: Credentials, request: Request):
@@ -357,10 +376,17 @@ def routes(hub: Hub, auth: Auth, db: Database) -> APIRouter:
         auth.reset(body.challenge, body.code, body.password)
         return {"ok": True}
 
+    @r.post("/api/auth/recovery-key")
+    def recovery_key(body: RecoveryKey, request: Request):
+        slow_down(request, "recovery-key", 6, 600)
+        auth.reset_with_key(body.username, body.recovery_key, body.password)
+        return {"ok": True}
+
     @r.get("/api/auth/me")
     def me(request: Request):
         user = request.state.user
-        out = {"mode": hub.settings.mode, "user": None}
+        out: dict = {"mode": hub.settings.mode, "user": None, "invite": bool(hub.settings.invite),
+               "signin": "app" if hub.settings.app_signin else "sms"}  # fmt: skip
         if user:
             out["user"] = auth.public(user) | {"csrf": user["csrf"]}
         return out

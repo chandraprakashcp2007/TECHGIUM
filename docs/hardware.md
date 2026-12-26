@@ -125,8 +125,9 @@ Do this before trusting any value. You need a reference multimeter better than t
 1. With the supply off, note the sensor's current. This is the offset.
 2. Set at least three currents between 5 mA and 45 mA by changing the resistor. Write down the
    reference and the sensor value for each.
-3. Fit `reference = gain × sensor + offset`. Put the numbers in `AMP_GAIN` and `AMP_OFFSET_MA`. Do the
-   same for voltage.
+3. Put them in a CSV file with the columns `quantity,reference,sensor,reference_uncertainty`. Quantity is
+   `current_ma` or `voltage_mv`. Then run `uv run python -m healthhalo calibrate --file points.csv`. It
+   prints the two lines to paste into the sketch and the uncertainty that remains.
 4. Give the record a name, for example `cal-2027-01-15`, and set `CALIBRATION`. HEALTHHALO shows it.
 5. Compare the DS18B20 and the NTC with a thermometer at two temperatures.
 6. Repeat once on another day. The change is your drift.
