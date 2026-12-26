@@ -28,7 +28,8 @@ class Forwarded:
         headers = scope["headers"]
         sent = [v for k, v in headers if k == SECRET_HEADER]
         trusted = bool(self.secret) and len(sent) == 1 and hmac.compare_digest(sent[0], self.secret)
-        scope = scope | {
+        scope = {
+            **scope,
             "headers": [(k, v) for k, v in headers if k != SECRET_HEADER],
             "healthhalo.forwarded": trusted,
         }
