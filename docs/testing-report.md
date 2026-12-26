@@ -6,8 +6,8 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 | Test | Result |
 |---|---|
-| Automated tests | **260 of 260 pass** |
-| Same tests in a fresh clone with a fresh install | 257 pass, 3 skipped (speech models are not in the repository) |
+| Automated tests | **262 of 262 pass** |
+| Same tests in a fresh clone with a fresh install | 259 pass, 3 skipped (speech models are not in the repository) |
 | Production journeys, on this computer | 18 of 18 checks each: stand-in SMS provider, sign-in by app, and a version 1 database after its upgrade |
 | App sign-in in a browser, wide and phone size | 11 of 11 checks |
 | Planted faults, step 5 | 11 of 11 stopped, one of them by a second safeguard |
@@ -22,7 +22,8 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 | Local deployment smoke test, demo and production mode, step 3 | 8 of 8 each |
 | Known vulnerabilities in 43 packages and three.js | None listed in OSV |
 | Experiment E15 run twice | Byte-identical |
-| Type check (mypy) | Runs in CI only. This computer blocks the tool |
+| Type check of the Python code (mypy) | No issues in 46 files. 68 errors were fixed at their cause. Runs in CI only, because this computer blocks the tool |
+| Server setup in CI, on x86 and on Arm | 90 of 90 checks each: HTTPS journey, killed program, stopped proxy, restore, update, rollback |
 | Code style (Ruff) | No findings |
 
 ## What is covered
@@ -59,6 +60,12 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 ## Problems found and fixed
 
+- A backup could not be restored from a folder without write permission. Backups are now one complete file, and
+  a database that is still in use is refused as a backup.
+- The server's HTTPS proxy looked for its settings in the wrong folder and did not start. Health checks now
+  include the proxy.
+- The production check sometimes looked for an SMS before the alert worker had sent it. It now waits, and
+  also checks that no second message follows.
 - In production, a stranger could register the administrator's name first and become administrator.
 - A new test could run for ever when the limit it checks was missing. It now stops.
 - Two accounts waiting for a code could both become administrator.
@@ -75,7 +82,7 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 ## Not tested
 
-Physical hardware, any battery, Raspberry Pi, real SMS, calls and e-mail, a real language model, public
+The page's JavaScript has no type checker; the browser test covers it. Physical hardware, any battery, Raspberry Pi, real SMS, calls and e-mail, a real language model, public
 deployment, real voices, screen readers, browsers other than Edge, real phones, and
 long running times. See [limitations](limitations.md).
 

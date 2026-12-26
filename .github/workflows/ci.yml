@@ -132,7 +132,8 @@ jobs:
           mkdir old && uv run --no-sync python scripts/old_database.py old/healthhalo.db G11C1
           $DC run --rm --no-deps -v "$PWD/old:/old:ro" healthhalo .venv/bin/python -m healthhalo restore --file /old/healthhalo.db
           $DC up -d --wait --wait-timeout 90
-          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --again | tee result
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --again | tee result ||
+            { grep -v '^ok' result | sed 's/^/::error::/'; exit 1; }
           echo "::notice title=Upgrade of a version 1 database::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
       - name: Sign-in by authenticator app, without any SMS provider
         run: |
@@ -141,7 +142,8 @@ jobs:
           sed -i '/MSG91/d' .env && echo HEALTHHALO_SIGNIN=app >> .env
           docker run -d --name app-signin --env-file .env -e HEALTHHALO_MODE=production -p 127.0.0.1:8765:8765 -e PORT=8765 healthhalo
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:8765/api/health; do sleep 1; done'
-          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --app | tee result
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --app | tee result ||
+            { grep -v '^ok' result | sed 's/^/::error::/'; exit 1; }
           echo "::notice title=Authenticator journey in the container::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
       - if: always()
         run: docker compose -f deploy/compose.yaml -f override.yaml logs --tail 60

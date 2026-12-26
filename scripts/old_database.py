@@ -1,4 +1,4 @@
-"""Write a version 1 database holding one account, to check that an upgrade keeps it.
+"""Write a version 1 database holding an account, a note and a recent alert, to check that an upgrade keeps it.
 
     python scripts/old_database.py old.db G11C1
 
@@ -32,6 +32,10 @@ def main():
                 " created_at, role, verified) VALUES (?, ?, ?, ?, ?, ?, 'admin', 1)", account)  # fmt: skip
     old.execute("INSERT INTO passport_events (battery, kind, happened_on, detail, user_id, at)"
                 " VALUES (?, 'note', '2026-12-25', 'deploy check', 1, 1)", (sys.argv[2],))  # fmt: skip
+    # The same event as the test alert. If it survives, a repeat is merged and sends no message.
+    old.execute("INSERT INTO alerts (event_key, kind, severity, origin, battery, evidence,"
+                " created_at, last_seen) VALUES ('test|CRITICAL|TEST|none', 'test', 'CRITICAL',"
+                " 'TEST', 'none', '{}', ?, ?)", (time.time(), time.time()))  # fmt: skip
     old.commit()
     old.close()
 
