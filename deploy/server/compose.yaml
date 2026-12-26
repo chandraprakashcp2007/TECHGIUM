@@ -1,5 +1,6 @@
 # Added to deploy/compose.yaml on a public server: HTTPS in front, and image tags for rollback.
 # Used through deploy/server/hh, which sets HH_SITE and HH_TAG from .env.
+# Paths are relative to deploy/, the folder of the first compose file.
 services:
   healthhalo:
     image: healthhalo:${HH_TAG}
@@ -9,7 +10,7 @@ services:
     image: caddy:2.10
     environment: { HH_SITE: "${HH_SITE}" }
     ports: ["80:80", "443:443"]
-    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    volumes: ["./server:/etc/caddy:ro", "caddy-data:/data", "caddy-config:/config"]
     networks: [web]
     depends_on: { healthhalo: { condition: service_healthy } }
     restart: unless-stopped

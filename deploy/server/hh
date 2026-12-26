@@ -39,7 +39,13 @@ setting() {  # change one line of .env, keeping its permissions
 compose() {
   docker compose -p healthhalo --env-file .env -f deploy/compose.yaml -f deploy/server/compose.yaml "$@"
 }
-healthy() { curl -fsS -m 10 http://127.0.0.1:8765/api/health >/dev/null 2>&1; }
+healthy() {  # the program answers, and the proxy in front of it sends visitors to HTTPS
+  curl -fsS -m 10 http://127.0.0.1:8765/api/health >/dev/null 2>&1 &&
+    [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H "Host: $(value HH_SITE)" http://127.0.0.1/)" = 308 ]
+}
+start() {
+  compose up -d && wait_healthy && compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+}
 wait_healthy() { for _ in $(seq 45); do healthy && return 0; sleep 2; done; return 1; }
 
 status() {
@@ -105,12 +111,12 @@ deploy() {
   [ "$old" = none ] || saved=$(backup | tail -1)
   git checkout -q "$new"
   setting HH_TAG "$new"
-  if compose build healthhalo && compose up -d && wait_healthy; then
+  if compose build healthhalo && start; then
     [ "$old" = none ] || [ "$old" = "$new" ] || { setting HH_PREVIOUS "$old"; setting HH_PREVIOUS_BACKUP "$saved"; }
     echo "running $new"
     return
   fi
-  compose logs --tail 40 healthhalo || true
+  compose logs --tail 40 || true
   if [ "$old" != none ]; then
     echo "The new version did not start. Going back to $old."
     go_back "$old" "$saved"
@@ -121,8 +127,7 @@ deploy() {
 go_back() {  # an older program refuses a newer database, so its backup goes back with it
   setting HH_TAG "$1"
   git checkout -q "$1"
-  compose up -d || true
-  wait_healthy || restore "$2"
+  start || restore "$2"
 }
 
 rollback() {
@@ -138,7 +143,7 @@ watch() {
   for _ in 1 2 3; do healthy && return 0; sleep 20; done
   echo "three failed health checks: restarting"
   compose up -d
-  compose restart healthhalo
+  compose restart
   wait_healthy
 }
 

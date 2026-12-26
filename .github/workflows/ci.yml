@@ -175,6 +175,7 @@ jobs:
           saved=$(sudo hh backup | tail -1)
           sudo docker kill --signal=KILL healthhalo-healthhalo-1; sudo hh watch
           check --again | tee after-crash
+          sudo docker stop healthhalo-caddy-1; sudo hh watch   # the proxy alone fails
           sudo hh export && test "$(head -c 15 ~/healthhalo-latest.db)" = "SQLite format 3"
           sudo hh restore "$saved"; check --again | tee after-restore
           sudo git -c user.name=ci -c user.email=ci@example.org commit -q --allow-empty -m next
