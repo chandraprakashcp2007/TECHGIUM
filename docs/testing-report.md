@@ -6,8 +6,8 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 | Test | Result |
 |---|---|
-| Automated tests | **272 of 272 pass** |
-| Same tests in a fresh clone with a fresh install | 269 pass, 3 skipped (speech models are not in the repository) |
+| Automated tests | **279 of 279 pass** |
+| Same tests in a fresh clone with a fresh install | 276 pass, 3 skipped (speech models are not in the repository) |
 | Production journeys, on this computer | 18 of 18 checks each: stand-in SMS provider, sign-in by app, and a version 1 database after its upgrade |
 | App sign-in in a browser, wide and phone size | 11 of 11 checks |
 | Planted faults, step 5 | 11 of 11 stopped, one of them by a second safeguard |
@@ -24,7 +24,8 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 | Experiment E15 run twice | Byte-identical |
 | Type check of the Python code (mypy) | No issues in 46 files. 68 errors were fixed at their cause. Runs in CI only, because this computer blocks the tool |
 | Server setup in CI, on x86 and on Arm | 108 of 108 checks each: HTTPS journey, killed program, stopped proxy, restore, update, rollback, pages on another site |
-| Pages on another site, in a browser, with a stand-in for Vercel | 14 of 14: app sign-in, dashboard, refresh, sign-out. **Never run on Vercel itself** |
+| Pages on another site, in a browser, with a stand-in for Vercel | 14 of 14: app sign-in, dashboard, refresh, sign-out |
+| Real Vercel: pages, headers, hidden files, forwarding to a test server | Pass. **Not tested there: sign-in and data**, because no server is online |
 | Code style (Ruff) | No findings |
 
 ## What is covered
@@ -61,6 +62,7 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 ## Problems found and fixed
 
+- On Vercel, an invisible line break in the secret made every request fail. The build now refuses such a value.
 - Unsafe addresses for a separate frontend were accepted, because the check stood in code that never ran. A new
   test found it before release.
 - A backup could not be restored from a folder without write permission. Backups are now one complete file, and

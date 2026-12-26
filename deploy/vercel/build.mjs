@@ -10,6 +10,8 @@ let backend;
 try { backend = new URL(process.env.BACKEND_URL ?? ""); } catch { fail("BACKEND_URL is missing or not an address."); }
 if (backend.protocol !== "https:" || backend.username || backend.pathname !== "/" || backend.search || backend.hash) fail("BACKEND_URL must look like https://host with nothing after it.");
 if ((process.env.ORIGIN_SECRET ?? "").length < 32) fail("ORIGIN_SECRET is missing or shorter than 32 characters.");
+// Vercel answers every /api request with an error when a header value holds a line break or a space.
+if (!/^[\x21-\x7e]+$/.test(process.env.ORIGIN_SECRET)) fail("ORIGIN_SECRET holds a space, line break or other invisible character. Enter it again.");
 
 const out = ".vercel/output";
 fs.rmSync(out, { recursive: true, force: true });

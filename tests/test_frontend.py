@@ -1,11 +1,15 @@
 """Pages on another host that forwards /api to this server."""
 
+import os
+import shutil
+import subprocess
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
 from healthhalo import totp
+from healthhalo.manifest import ROOT
 from healthhalo.server import create_app
 from tests.test_app_signin import INVITE, ME, settings
 
@@ -77,3 +81,25 @@ def test_unsafe_frontend_settings_are_refused(tmp_path):
                 {"HEALTHHALO_FRONTEND_URL": "*"}):  # fmt: skip
         with pytest.raises(ValueError):
             settings(tmp_path, **FRONT | bad)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+@pytest.mark.parametrize(("backend", "secret", "problem"), [
+    ("https://back.example", SECRET, ""), ("http://back.example", SECRET, "BACKEND_URL"),
+    ("https://back.example/api", SECRET, "BACKEND_URL"), ("", SECRET, "BACKEND_URL"),
+    ("https://back.example", "short", "shorter"), ("https://back.example", SECRET + "\r", "invisible"),
+    ("https://back.example", SECRET + " ", "invisible"),
+])  # fmt: skip
+def test_vercel_build_accepts_only_usable_settings(tmp_path, backend, secret, problem):
+    (tmp_path / "healthhalo" / "web").mkdir(parents=True)
+    (tmp_path / "healthhalo" / "web" / "index.html").write_text("page")
+    done = subprocess.run(
+        [shutil.which("node"), str(ROOT / "deploy" / "vercel" / "build.mjs")], cwd=tmp_path,
+        env=os.environ | {"BACKEND_URL": backend, "ORIGIN_SECRET": secret},
+        capture_output=True, text=True)  # fmt: skip
+    assert done.returncode == (1 if problem else 0) and problem in done.stderr
+    assert secret not in done.stdout + done.stderr or secret == "short"
+    built = tmp_path / ".vercel" / "output"
+    assert (built / "static" / "index.html").exists() == (not problem)
+    if not problem:
+        assert secret not in (built / "config.json").read_text()

@@ -38,6 +38,7 @@ export async function request(path, options = {}) {
   if (r.ok) return r;
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && state.user) state.signedOut();
+  if (r.status >= 500 && !data.detail) throw new Error("It may be starting or offline. Try again in a few minutes.");
   throw new Error(typeof data.detail === "string" ? data.detail : "Some fields are not valid. Check them and try again.");
 }
 export async function api(path, body) {

@@ -2,7 +2,9 @@
 
 For the owner. Vercel's pages were read on 2026-12-26 and can change.
 
-> **Not deployed yet.** The setup was tested with a stand-in for Vercel, not on Vercel itself.
+> **The pages are online. The server is not, so sign-in does not work yet.** Forwarding was tested on Vercel itself
+> with a test server: the secret arrives, a forged one is replaced, cookies and errors pass unchanged, and answers
+> are not cached.
 
 ```mermaid
 flowchart LR
@@ -46,26 +48,48 @@ The server also keeps serving its own pages, so both addresses work. If Vercel s
 
 Do not start a Pro trial, and do not add a payment method.
 
-## Set up
+## Current state
 
-Do this after the [Oracle server](free-hosting.md) works and `main` holds the tested commit.
+| Item | State on 2026-12-26 |
+|---|---|
+| Vercel project | `healthhalo`, Hobby plan |
+| Address | <https://healthhalo-alpha.vercel.app> |
+| Pages | Online, identical to the commit |
+| Sign-in and data | **Not working yet.** There is no server to forward to. The page says so |
 
-1. At [vercel.com/new](https://vercel.com/new), sign in with GitHub, choose **Hobby** and import `TECHGIUM`. Note the
-   project name; the address will be `https://NAME.vercel.app`.
-2. On the Oracle server run `sudo hh frontend https://NAME.vercel.app`. It prints two lines.
-3. In Vercel, add both as **Environment Variables** for Production: `BACKEND_URL` and `ORIGIN_SECRET`. Mark the second
-   one as sensitive. Never put them in a file, a chat or GitHub.
-4. Select **Deploy**. Leave all build settings as they are; [vercel.json](../vercel.json) has them.
-5. If the final address differs from the name you used in step 2, run step 2 again and update the variable.
+## Connect the server
 
-A build without the variables stops with a clear message. Only `main` is deployed; other branches are not.
+Do this after the [Oracle server](free-hosting.md) works.
+
+1. On the Oracle server run `sudo hh frontend https://healthhalo-alpha.vercel.app`. It prints two lines.
+2. In Vercel open **healthhalo → Settings → Environment Variables**. Replace the values of `BACKEND_URL` and
+   `ORIGIN_SECRET` with them. Do not copy a space or line break; the build refuses that. Never put the secret in a
+   file, a chat or GitHub.
+3. **Deployments →** newest one **→ Redeploy**.
+
+## If you import the project again
+
+| Setting | Value |
+|---|---|
+| Repository | Choose **TECHGIUM** in the list "Import Git Repository" |
+| Branch | `main`, after it holds the tested commit |
+| Root Directory | Leave it at the top of the repository (`./`) |
+| Framework | Other. [vercel.json](../vercel.json) sets it |
+
+Do **not** paste the repository address into "third-party Git repository", and do not use a "Deploy" or "Clone" button. That
+makes a **copy** of the repository that never receives updates. On 2026-12-26 this gave the copy `techgium_kiot`. It
+held an older `main` without `vercel.json`, so Vercel took the project for a Python server and stopped with
+`FASTAPI_ENTRYPOINT_NOT_FOUND`. Do not add a FastAPI entry point to get past this error.
+
+The pages are in `healthhalo/web`, but that folder cannot be the Root Directory: the build script and its settings are
+outside it. Python files are never sent, see [.vercelignore](../.vercelignore). Only `main` is deployed automatically.
 
 ## Check after deployment
 
 From a copy of the project on your computer. The invitation code comes from `sudo hh invite`.
 
 ```
-INVITE=... node tests/browser/frontend.mjs https://NAME.vercel.app shots
+INVITE=... node tests/browser/frontend.mjs https://healthhalo-alpha.vercel.app shots
 ```
 
 It opens an ordinary account, signs in with app codes, visits pages, refreshes, signs out and in again. Disable the
