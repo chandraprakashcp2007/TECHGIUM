@@ -155,7 +155,7 @@ export async function reportView() {
 export async function history() {
   const runs = await api("/api/experiments");
   if (!runs.length) return [h("div", { class: "card empty" }, "No experiment runs yet. See Reproduce in README.md.")];
-  const names = { E02: "Clean baselines", E04: "Battery-C pilot", E07: "Models, risk score and history check", E08: "Remaining useful life", E09: "External cells", E10: "HALO AI understanding", E11: "Interval width on unfamiliar cells", E12: "CALCE external cell", E13: "Detection and calibration", E14: "Prediction Coherence Audit", S00: "Maths audit", "SYN-v1": "Synthetic data" };
+  const names = { E02: "Clean baselines", E04: "Battery-C pilot", E07: "Models, risk score and history check", E08: "Remaining useful life", E09: "External cells", E10: "HALO AI understanding", E11: "Interval width on unfamiliar cells", E12: "CALCE external cell", E13: "Detection and calibration", E14: "Prediction Coherence Audit", E15: "Why outside cells fail", S00: "Maths audit", "SYN-v1": "Synthetic data" };
   return runs.map((r) => card("c12", `${names[r.experiment_id] ?? r.experiment_id}`,
     facts([["Run", r.run_id], ["Time", `${r.created_at.slice(0, 19).replace("T", " ")} UTC`],
       ["Data", r.is_synthetic ? "Synthetic or simulated only" : `ISU-ILCC subset. ${Object.entries(r.inputs).map(([k, v]) => `${k} ${v.slice(0, 10)}`).join(", ")}`],

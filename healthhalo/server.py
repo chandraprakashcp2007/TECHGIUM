@@ -135,7 +135,9 @@ def create_app(service: Service | None = None, settings: Settings | None = None)
 
     @app.get("/api/experiments/{experiment}")
     def experiment(
-        experiment: Literal["E02", "E04", "E07", "E08", "E09", "E10", "E11", "E12", "E13", "E14"],
+        experiment: Literal[
+            "E02", "E04", "E07", "E08", "E09", "E10", "E11", "E12", "E13", "E14", "E15"
+        ],
     ):
         manifest, metrics = svc.latest(experiment)
         return {"manifest": manifest, "metrics": metrics}
