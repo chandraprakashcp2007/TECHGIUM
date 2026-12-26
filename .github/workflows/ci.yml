@@ -39,7 +39,8 @@ jobs:
       - run: uv sync --frozen
       - run: |
           uv run --no-sync --with mypy==2.5.0 mypy healthhalo --ignore-missing-imports | tee result || failed=1
-          grep "error:" result | head -40 | cut -c1-300 | sed 's/^/::error::/' || true
+          # GitHub shows ten messages per step, so each one carries several errors.
+          grep "error:" result | cut -c1-260 | awk 'NR%10==1{printf "%s::error::",(NR>1?"\n":"")} {printf "%s%%0A",$0} END{print ""}' || true
           echo "::notice title=Types::$(tail -1 result)"
           exit ${failed:-0}
 
