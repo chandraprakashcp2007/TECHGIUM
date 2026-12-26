@@ -78,6 +78,8 @@ If the ports were opened after the setup, the certificate can take some minutes 
 by itself when the new version does not start. A health check runs every 5 minutes and restarts the program
 after three failures. Nothing is deployed automatically.
 
+To serve the pages from Vercel as well, see [vercel.md](vercel.md).
+
 ## If the server is lost
 
 1. Keep copies outside Oracle. On your own computer, every week:

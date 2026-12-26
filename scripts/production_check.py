@@ -44,7 +44,12 @@ class Client:
 
     def __call__(self, path, body=None, headers=None):
         data = None if body is None else json.dumps(body).encode()
-        h = {"Content-Type": "application/json", "Cookie": self.cookie, "X-CSRF-Token": self.csrf}
+        h = {
+            "Content-Type": "application/json",
+            "Cookie": self.cookie,
+            "X-CSRF-Token": self.csrf,
+            "Origin": self.base,
+        }  # as a browser does
         request = urllib.request.Request(self.base + path, data, h | (headers or {}))
         try:
             with urllib.request.urlopen(request, timeout=30) as r:

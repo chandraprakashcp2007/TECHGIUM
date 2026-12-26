@@ -80,7 +80,7 @@ with `SYN-`. The parameters are invented, so the data is for testing code only.
 | [Battery-C](docs/battery-c-taxonomy.md), [abstention policy](docs/abstention-policy.md), [maths audit](docs/maths-audit.md) | Method |
 | [Data sources](docs/SOURCES.md), [synthetic data](docs/synthetic-data-spec.md), [reproducibility](docs/reproducibility.md) | Data and run rules |
 | [Hardware](docs/hardware.md), [hardware test report](docs/hardware-test-report.md) | Wiring, firmware, calibration. Not physically validated |
-| [Install, back up, roll back](docs/install.md), [free hosting](docs/free-hosting.md), [production deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [testing](docs/testing-report.md) | Operation |
+| [Install, back up, roll back](docs/install.md), [free hosting](docs/free-hosting.md), [pages on Vercel](docs/vercel.md), [production deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [testing](docs/testing-report.md) | Operation |
 | [User manual](docs/user-manual.md), [administrator manual](docs/admin-manual.md), [demo script](docs/demo-script.md) | For people using it |
 | [Sample reports](docs/examples/) | Made from dataset recordings and one simulated fault |
 | [Decisions](docs/decisions/) | Research protocols and why the main question was chosen |

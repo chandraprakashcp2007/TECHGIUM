@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from healthhalo import __version__, batteryc, registry, report
-from healthhalo.api import Family, Hub, install, need, origin
+from healthhalo.api import MAX_AUDIO, Family, Hub, install, need, origin
+from healthhalo.frontend import Forwarded
 from healthhalo.serial_link import FAULTS, Fault
 from healthhalo.service import LIMITATIONS, NotReady, Service
 from healthhalo.settings import Settings
@@ -60,7 +61,10 @@ def create_app(service: Service | None = None, settings: Settings | None = None)
     async def same_origin(request: Request, call_next):
         """Another website open in the same browser must not be able to send commands."""
         origin = request.headers.get("origin")
-        if request.method != "GET" and origin and urlsplit(origin).netloc != request.url.netloc:
+        allowed = not origin or urlsplit(origin).netloc == request.url.netloc
+        if request.scope["healthhalo.forwarded"]:  # pages on another host, see frontend.py
+            allowed = allowed or origin == settings.frontend_url
+        if request.method != "GET" and not allowed:
             return JSONResponse({"detail": "cross-origin request refused"}, 403)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = (
@@ -77,6 +81,7 @@ def create_app(service: Service | None = None, settings: Settings | None = None)
         return response
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.hosts))
+    app.add_middleware(Forwarded, settings=settings, max_body=MAX_AUDIO)
 
     @app.exception_handler(NotReady)
     async def not_ready(_request, error):

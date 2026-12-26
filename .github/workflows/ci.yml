@@ -159,6 +159,8 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Set up the server
         run: |
           uv sync --frozen --no-dev
@@ -187,6 +189,21 @@ jobs:
           test "$(sudo sed -n 's/^HH_TAG=//p' .env)" = "$(sudo git rev-parse HEAD)"
           test -z "$(sudo ss -ltnH | awk '{print $4}' | grep -E ':8765$' | grep -v '^127.0.0.1')"
           sudo systemctl is-active healthhalo-backup.timer healthhalo-watch.timer
+          # The pages on another site that forwards /api here, as on Vercel, with a stand-in for Vercel.
+          sudo hh frontend http://localhost:3000 > front
+          export BACKEND_URL=$(sed -n 's/^BACKEND_URL=//p' front) ORIGIN_SECRET=$(sed -n 's/^ORIGIN_SECRET=//p' front)
+          echo "::add-mask::$ORIGIN_SECRET"; rm front
+          node deploy/vercel/build.mjs
+          if grep -rq "$ORIGIN_SECRET" .vercel; then echo "the secret is in the build"; exit 1; fi
+          trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+          NODE_EXTRA_CA_CERTS=$SSL_CERT_FILE node scripts/vercel_local.mjs 3000 & CHUNKED=1 NODE_EXTRA_CA_CERTS=$SSL_CERT_FILE node scripts/vercel_local.mjs 3001 &
+          timeout 20 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 1; done'
+          uv run --no-sync python scripts/production_check.py http://localhost:3000 --app --again --state "$RUNNER_TEMP/state" | tee after-split
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}' http://localhost:3001/api/auth/login)" = 401
+          if command -v google-chrome; then
+            INVITE=$HEALTHHALO_CHECK_INVITE timeout 200 node tests/browser/frontend.mjs http://localhost:3000 split-shots | tee split
+            echo "::notice title=Browser with separate frontend::$(tail -1 split)"
+          fi
           echo "::notice title=Server on ${{ matrix.os }}::$(cat first after-* | grep -c '^ok') checks passed, $(cat first after-* | grep -c '^FAIL') failed"
       - if: failure()
         run: |

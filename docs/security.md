@@ -70,6 +70,7 @@ No critical finding. None of high severity is open.
 | Code requests that run up a bill | Limits per address and per phone; at most 200 codes a day, contact invitations included | Yes |
 | Secrets in the repository or image | Allow-list for the image, ignore rules, secret scan | Yes |
 | Production without SMS or app sign-in | Refuses sign-in | Yes |
+| Pages on another site (Vercel) | Its origin and the visitor address are believed only with a secret header; no CORS is opened | Yes, with a stand-in |
 | Strangers opening accounts | Invitation code, when set. Always needed with app sign-in | Yes |
 | Guessing app codes | Each code works once, one step of clock error, 20 wrong codes a day | Yes |
 | Lost phone or password with app sign-in | Recovery key of 128 bits, used once, stored as a keyed hash; signs out every session | Yes |

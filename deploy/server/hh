@@ -3,6 +3,7 @@
 #   hh status              what runs, health, newest backup
 #   hh invite              show the invitation code and the administrator's name
 #   hh new-invite          replace the invitation code
+#   hh frontend ADDRESS    accept pages served by another site, such as https://name.vercel.app
 #   hh backup              checked copy in /var/backups/healthhalo (daily by itself; 14 are kept)
 #   hh export              put a fresh backup in your home folder, to copy it off the server
 #   hh restore FILE        put a backup back; the replaced database is kept
@@ -20,6 +21,7 @@ main() {
     status) status ;;
     invite) grep -E "^HEALTHHALO_(INVITE|ADMIN_USER)=" .env ;;
     new-invite) setting HEALTHHALO_INVITE "$(openssl rand -hex 16)"; compose up -d; wait_healthy ;;
+    frontend) frontend "$2" ;;
     backup) backup ;;
     export)
       install -o "${SUDO_USER:-root}" -m 600 "$(backup | tail -1)" "$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)/healthhalo-latest.db" ;;
@@ -28,7 +30,7 @@ main() {
     rollback) rollback ;;
     reset-app) compose exec -T healthhalo .venv/bin/python -m healthhalo reset-authenticator "$2" ;;
     watch) watch ;;
-    *) sed -n '2,13p' "$(readlink -f "$0")"; exit 2 ;;
+    *) sed -n '2,14p' "$(readlink -f "$0")"; exit 2 ;;
   esac
 }
 
@@ -55,6 +57,16 @@ status() {
   echo "commit: $(value HH_TAG)"
   echo "newest backup: $(ls -t $backups/*.db 2>/dev/null | head -1)"
   df -h / | tail -1
+}
+
+frontend() {
+  local secret; secret=$(openssl rand -hex 32)
+  setting HEALTHHALO_FRONTEND_URL "${1%/}"
+  setting HEALTHHALO_ORIGIN_SECRET "$secret"
+  start
+  echo "Enter these in Vercel under Settings, Environment Variables. The second one is secret."
+  echo "BACKEND_URL=https://$(value HH_SITE)"
+  echo "ORIGIN_SECRET=$secret"
 }
 
 backup() {

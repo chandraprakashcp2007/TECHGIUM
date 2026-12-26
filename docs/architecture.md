@@ -42,6 +42,7 @@ say or send it.
 | `batteryc` | Battery-C: 19 simulated faults, 5 severities | Built, pilot version 0.1 |
 | `service`, `insight`, `rootcause` | Assessments, history, evidence, passport | Built |
 | `serial_link`, `live`, `calibrate` | Device protocol, reconnection, live checks | Built. No board tested |
+| `frontend` | Pages served by another site: secret header, visitor address, body length | Built. Tested with a stand-in |
 | `db`, `auth`, `totp`, `providers` | SQLite, accounts, message adapters | Built. Real providers untested |
 | `alerts`, `messages`, `tamil`, `voice` | Alert engine, texts in three languages, speech | Built |
 | `halo`, `textsearch`, `llm`, `assistant_contract` | HALO AI | Built. No language model tested |

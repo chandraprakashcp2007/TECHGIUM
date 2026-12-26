@@ -34,6 +34,7 @@ public deployment are still open.
 | Automated tests | COMPLETE | [Testing report](testing-report.md) | |
 | Code licence | **BLOCKED** | [Inventory](../THIRD-PARTY.md), [options](decisions/0006-licence.md) | The owner's choice |
 | Server setup, HTTPS, backups, rollback | COMPLETE in CI on x86 and Arm | [CI job "server"](https://github.com/chandraprakashcp2007/TECHGIUM/actions) | A real server |
+| Pages on Vercel | PARTIAL: tested with a stand-in | [Guide](vercel.md) | The owner's Vercel account, and the Oracle server first |
 | Public deployment | **BLOCKED** | [Free hosting guide](free-hosting.md) | The owner's Oracle Cloud account |
 | Checks after deployment | **BLOCKED** | [Checklist](deployment.md#check-after-deployment) | A deployed site |
 
