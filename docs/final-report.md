@@ -29,7 +29,9 @@ were shown as normal while wrong.
 | TECHgium | TG0902122 is this project's entry number, on the public shortlist. No battery requirement is public |
 | [Battery test protocol](battery-test-protocol.md) | Equipment, safety, uncertainty and record form |
 | [Security review](security.md) | One high and two medium findings, all fixed or answered by an option |
-| Sign-in by authenticator app | Works without an SMS provider. Off until the owner approves |
+| Sign-in by authenticator app | Works without an SMS provider. Approved by the owner for production |
+| [Free hosting](free-hosting.md) | One pasted script sets up a server with HTTPS, daily checked backups, updates and rollback. Tested in CI on x86 and Arm |
+| Type checking | 68 errors fixed at their cause; checked on every push |
 | Calibration tool | Computes the firmware constants from meter readings |
 | [Licence review](decisions/0006-licence.md) | Nothing shipped blocks an open licence. The owner must choose |
 
@@ -82,7 +84,7 @@ The [tracker](MASTER_IMPLEMENTATION_TRACKER.md) has the status of every area, an
 blocker. In short:
 
 1. SMS provider, DLT registration, one real code and one real call.
-2. Approval of app sign-in or an SMS provider, hosting account, preview, production, checks after deployment.
+2. An Oracle Cloud account for [free hosting](free-hosting.md), then deployment and checks.
 3. Resistor bench with Arduino and Raspberry Pi.
 4. Supervised laboratory test of the selected battery.
 5. The rules of the next TECHgium round, which are behind a login.

@@ -4,6 +4,7 @@
 #   hh invite              show the invitation code and the administrator's name
 #   hh new-invite          replace the invitation code
 #   hh backup              checked copy in /var/backups/healthhalo (daily by itself; 14 are kept)
+#   hh export              put a fresh backup in your home folder, to copy it off the server
 #   hh restore FILE        put a backup back; the replaced database is kept
 #   hh deploy COMMIT       update to a commit whose checks passed; goes back by itself on failure
 #   hh rollback            go back to the commit before the last update
@@ -20,12 +21,14 @@ main() {
     invite) grep -E "^HEALTHHALO_(INVITE|ADMIN_USER)=" .env ;;
     new-invite) setting HEALTHHALO_INVITE "$(openssl rand -hex 16)"; compose up -d; wait_healthy ;;
     backup) backup ;;
+    export)
+      install -o "${SUDO_USER:-root}" -m 600 "$(backup | tail -1)" "$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)/healthhalo-latest.db" ;;
     restore) restore "$2" ;;
     deploy) deploy "$2" ;;
     rollback) rollback ;;
     reset-app) compose exec -T healthhalo .venv/bin/python -m healthhalo reset-authenticator "$2" ;;
     watch) watch ;;
-    *) sed -n '2,12p' "$(readlink -f "$0")"; exit 2 ;;
+    *) sed -n '2,13p' "$(readlink -f "$0")"; exit 2 ;;
   esac
 }
 

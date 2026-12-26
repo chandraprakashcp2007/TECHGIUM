@@ -28,7 +28,7 @@
 | Real language model | Adapter tested with a fake server |
 | Sign-in by authenticator app | Tested in code and a browser. Never on a public server |
 | Docker | Built and tested in GitHub CI only. Never run on a real server |
-| Public deployment | Prepared. Needs a paid hosting account, and an SMS provider or approval of app sign-in |
+| Public deployment | Prepared for a free Oracle server and tested in CI. Needs the owner's account |
 | Voice with real people | Only synthetic speech was tested |
 | Tamil texts | Not reviewed by a native speaker |
 | Browsers | Edge only. Phone layout tested by screen size, not on a phone |

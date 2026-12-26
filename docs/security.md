@@ -27,7 +27,7 @@ a sensor that is wrong by a constant amount. The last one is a finding, not only
 |---|---|---|---|
 | 1 | High | In production, whoever first registered the administrator's name became administrator | **Fixed.** Needs the invitation code |
 | 2 | Medium | Database, backups, logs and recordings could be read by other users of a Linux server | **Fixed.** Files are readable by their owner only |
-| 3 | Medium | SMS was the only second check. It can be intercepted and needs a paid provider | **Option added:** authenticator app, off until approved |
+| 3 | Medium | SMS was the only second check. It can be intercepted and needs a paid provider | **Fixed.** The free server uses an authenticator app |
 | 4 | Low | The security token was compared in a way that could leak timing | **Fixed** |
 | 5 | Low | One secret key encrypts and signs, and there is no tool to change it | Open. A leak means new accounts |
 | 6 | Low | Styles may be inline in the content policy. Scripts may not | Accepted. Charts need it |

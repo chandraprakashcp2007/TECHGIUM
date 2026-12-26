@@ -160,10 +160,11 @@ jobs:
         run: |
           uv sync --frozen --no-dev
           sudo git config --global --add safe.directory "$PWD"
-          sudo HH_SITE=localhost HH_ADMIN=deploy-check HH_SKIP_CHECKS=1 bash deploy/server/setup.sh
+          sudo HH_SITE=localhost HH_ADMIN=deploy-check HH_SKIP_CHECKS=1 bash deploy/server/setup.sh 2>&1 | tee setup.log
           test "$(sudo stat -c %a .env)" = 600
       - name: Journey over HTTPS, then restart, restore, update and rollback
         run: |
+          exec > >(tee journey.log) 2>&1
           DC="sudo docker compose -p healthhalo --env-file .env -f deploy/compose.yaml -f deploy/server/compose.yaml"
           $DC cp caddy:/data/caddy/pki/authorities/local/root.crt root.crt && sudo chmod 644 root.crt
           export SSL_CERT_FILE=$PWD/root.crt HEALTHHALO_CHECK_INVITE=$(sudo hh invite | sed -n 's/HEALTHHALO_INVITE=//p')
@@ -174,6 +175,7 @@ jobs:
           saved=$(sudo hh backup | tail -1)
           sudo docker kill --signal=KILL healthhalo-healthhalo-1; sudo hh watch
           check --again | tee after-crash
+          sudo hh export && test "$(head -c 15 ~/healthhalo-latest.db)" = "SQLite format 3"
           sudo hh restore "$saved"; check --again | tee after-restore
           sudo git -c user.name=ci -c user.email=ci@example.org commit -q --allow-empty -m next
           sudo HH_SKIP_CHECKS=1 hh deploy "$(sudo git rev-parse HEAD)"; check --again | tee after-update
@@ -182,8 +184,12 @@ jobs:
           test -z "$(sudo ss -ltnH | awk '{print $4}' | grep -E ':8765$' | grep -v '^127.0.0.1')"
           sudo systemctl is-active healthhalo-backup.timer healthhalo-watch.timer
           echo "::notice title=Server on ${{ matrix.os }}::$(cat first after-* | grep -c '^ok') checks passed, $(cat first after-* | grep -c '^FAIL') failed"
-      - if: always()
-        run: sudo docker logs --tail 60 healthhalo-healthhalo-1; sudo docker logs --tail 20 healthhalo-caddy-1
+      - if: failure()
+        run: |
+          show() { tail -c 3000 "$1" | sed 's/%/%25/g' | awk -v t="$1" 'BEGIN{printf "::error title=%s::",t} {printf "%s%%0A",$0} END{print ""}'; }
+          sudo docker logs --tail 25 healthhalo-healthhalo-1 > app.log 2>&1 || true
+          sudo docker logs --tail 12 healthhalo-caddy-1 > caddy.log 2>&1 || true
+          for f in setup.log journey.log app.log caddy.log; do [ -f $f ] && show $f; done
 
   firmware:
     runs-on: ubuntu-latest

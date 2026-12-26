@@ -2,12 +2,15 @@
 
 For the person who will run HEALTHHALO on a server. Local use is in [install.md](install.md).
 
+**Free hosting with step-by-step setup: [free-hosting.md](free-hosting.md).** The rest of this page is for other
+servers and for SMS.
+
 ## What you need first
 
 | Need | Why | Who |
 |---|---|---|
-| Hosting account with billing | The database needs a disk that survives restarts | Owner |
-| A way to sign in: an SMS provider, **or** approval of [sign-in by app](#sign-in-without-sms) | Two checks are needed for every sign-in | Owner |
+| A server or hosting account | The database needs a disk that survives restarts | Owner |
+| A way to sign in: an SMS provider, **or** [sign-in by app](#sign-in-without-sms) | Two checks are needed for every sign-in | Owner |
 | With SMS: DLT registration and approved templates | Required for commercial SMS in India | Owner, as a registered business |
 | Privacy notice and advice on India's data-protection law | Phone numbers are personal data | Owner |
 
@@ -31,8 +34,8 @@ Enter secrets only in the hosting service's own settings page or in `.env`. Neve
 
 ## Sign-in without SMS
 
-Set `HEALTHHALO_SIGNIN=app` and an invite of at least 16 characters. **This is off until the owner approves
-it.**
+Set `HEALTHHALO_SIGNIN=app` and an invite of at least 16 characters. The owner
+approved this for production on 2026-12-26.
 
 - People sign in with a password and a 6-digit code from an authenticator app on their phone. This is a
   real second check: the code is made on the phone and nothing is sent.
@@ -60,6 +63,8 @@ container runs as an ordinary user with a read-only file system. The database is
 Run **one** container. Sign-in limits and live sessions are held in one process.
 
 ## Render
+
+**This costs money**, so it was not used. The owner requires hosting without charges.
 
 [render.yaml](../render.yaml) prepares one paid service with a 1 GB disk in Singapore. Free services
 [lose their files](https://render.com/docs/free) and [disks need a paid

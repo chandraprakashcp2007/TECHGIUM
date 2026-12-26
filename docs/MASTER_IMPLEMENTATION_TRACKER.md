@@ -26,14 +26,15 @@ public deployment are still open.
 | Tamil voice and texts | PARTIAL | Synthetic speech only | Native review, real speakers, a voice licensed for products |
 | Real SMS codes | **BLOCKED** | Adapters tested with a stand-in | Provider account, DLT, one real delivery |
 | Real phone calls | **BLOCKED** | Adapters tested with a stand-in | Provider account, consent, one real call |
-| Sign-in by authenticator app | COMPLETE in code and browser | [Tests](testing-report.md) | The owner's approval to use it |
+| Sign-in by authenticator app | COMPLETE in code and browser. Approved by the owner | [Tests](testing-report.md) | First use on a public server |
 | Hardware software and firmware | COMPLETE with a mock device | [Report](hardware-test-report.md) | |
 | Physical hardware | **BLOCKED** | None | All ten physical tests |
 | Docker | COMPLETE in CI | [CI job "docker"](https://github.com/chandraprakashcp2007/TECHGIUM/actions) | A real server |
 | Internal security review | COMPLETE | [Security report](security.md) | Independent audit |
 | Automated tests | COMPLETE | [Testing report](testing-report.md) | |
 | Code licence | **BLOCKED** | [Inventory](../THIRD-PARTY.md), [options](decisions/0006-licence.md) | The owner's choice |
-| Preview and production deployment | **BLOCKED** | [render.yaml](../render.yaml), [guide](deployment.md) | Hosting account, billing, a sign-in method |
+| Server setup, HTTPS, backups, rollback | COMPLETE in CI on x86 and Arm | [CI job "server"](https://github.com/chandraprakashcp2007/TECHGIUM/actions) | A real server |
+| Public deployment | **BLOCKED** | [Free hosting guide](free-hosting.md) | The owner's Oracle Cloud account |
 | Checks after deployment | **BLOCKED** | [Checklist](deployment.md#check-after-deployment) | A deployed site |
 
 ## How to clear each blocker
@@ -41,8 +42,7 @@ public deployment are still open.
 | Blocker | Steps |
 |---|---|
 | SMS and calls | [Set up MSG91 and Exotel](deployment.md#sms-and-calls), then do the first real test with your own phone |
-| Sign-in without SMS | Read [how it works](deployment.md#sign-in-without-sms) and approve or decline |
-| Deployment | [Render steps](deployment.md#render): preview, checks, then production |
+| Deployment | Follow [free hosting](free-hosting.md#set-up): account, one server, one pasted script |
 | Hardware | Buy the [bench parts](hardware.md#parts), build the resistor circuit, fill in the [test report](hardware-test-report.md) |
 | Battery | Give the [test plan](battery-selection.md#test-plan) to a battery laboratory |
 | TECHgium rules | Log in to the portal and read the next round's rules on batteries, ownership and publication |

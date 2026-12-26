@@ -16,7 +16,8 @@ Each step ends with a report and needs the owner's approval to continue.
 ## Needs the owner
 
 1. The rules of the next TECHgium round, from the portal's login.
-2. A hosting account with billing. An SMS provider with DLT registration, or approval of sign-in by app.
+2. An Oracle Cloud account for [free hosting](free-hosting.md). For real SMS and calls: a provider and DLT
+   registration.
 3. The bench parts in [hardware.md](hardware.md), and a computer that may run the Arduino IDE.
 4. A battery laboratory for the cell test.
 5. A native Tamil speaker to review [messages.py](../healthhalo/messages.py),
