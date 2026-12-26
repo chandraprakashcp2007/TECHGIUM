@@ -1,6 +1,6 @@
 # Final project report
 
-2026-12-25. For evaluators and future developers of HEALTHHALO.
+2026-12-26. For evaluators and future developers of HEALTHHALO.
 
 ## Summary
 
@@ -12,11 +12,28 @@ image works in CI.
 **It is not complete.** No real SMS, phone call, circuit, battery or public website has been tested.
 Those need accounts, parts or a laboratory that only the owner can provide.
 
+The models fail on batteries from other laboratories. We now know much of the reason, but no correction met
+the rule we set, so such batteries still get no number.
+
 The main scientific result is a warning. Missing, stuck and noisy signals are nearly always caught. A
 constant current error is not: detection equals the false-alarm rate, and about 13% of those cases
 were shown as normal while wrong.
 
-## What was added in the last step
+## What was added on 2026-12-26
+
+| Area | Result |
+|---|---|
+| [Why outside cells fail](model-evaluation.md#e15-why-the-models-fail-outside) | Another discharge curve, and a voltage step in one cell's test setup. One capacity test per battery helped on two of three cells |
+| Interval width | It does not predict which answers are wrong. This weakens one of our own assumptions |
+| [References](research/README.md) | All 183 match their registry record. 58 read beyond the title; three findings count against our assumptions |
+| TECHgium | TG0902122 is this project's entry number, on the public shortlist. No battery requirement is public |
+| [Battery test protocol](battery-test-protocol.md) | Equipment, safety, uncertainty and record form |
+| [Security review](security.md) | One high and two medium findings, all fixed or answered by an option |
+| Sign-in by authenticator app | Works without an SMS provider. Off until the owner approves |
+| Calibration tool | Computes the firmware constants from meter readings |
+| [Licence review](decisions/0006-licence.md) | Nothing shipped blocks an open licence. The owner must choose |
+
+## What was added on 2026-12-25
 
 | Area | Result |
 |---|---|
@@ -39,6 +56,8 @@ were shown as normal while wrong.
 | Share of outside results withheld | 100%, 98.8% and 100% | E09, E12 |
 | Recall, all simulated faults | 64.2% at 2.8% false alarms | E13 |
 | Recall, constant current error | 2.8% | E13 |
+| Outside cells after one reference test | 1.6, 2.6 and 47.7 points | E15 |
+| Interval width as a warning of a miss | AUROC 0.49, no better than chance | E15 |
 | RUL half-width | 157 days, so always withheld | E08 |
 | HALO AI questions understood | 51 of 58 | E10 |
 
@@ -63,8 +82,8 @@ The [tracker](MASTER_IMPLEMENTATION_TRACKER.md) has the status of every area, an
 blocker. In short:
 
 1. SMS provider, DLT registration, one real code and one real call.
-2. Hosting account, preview, production, checks after deployment.
+2. Approval of app sign-in or an SMS provider, hosting account, preview, production, checks after deployment.
 3. Resistor bench with Arduino and Raspberry Pi.
 4. Supervised laboratory test of the selected battery.
-5. The official text of challenge TG0902122, which was not found publicly.
+5. The rules of the next TECHgium round, which are behind a login.
 6. Independent security review, native Tamil review, and a licence for the code.

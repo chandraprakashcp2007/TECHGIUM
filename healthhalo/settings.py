@@ -20,10 +20,24 @@ class Settings:
     def __post_init__(self) -> None:
         if self.mode not in ("demo", "production"):
             raise ValueError("HEALTHHALO_MODE must be demo or production")
+        if self.env.get("HEALTHHALO_SIGNIN", "sms") not in ("sms", "app"):
+            raise ValueError("HEALTHHALO_SIGNIN must be sms or app")
+        if self.app_signin and len(self.invite) < 16:
+            raise ValueError("sign-in by app needs HEALTHHALO_INVITE with 16 characters or more")
 
     @property
     def demo(self) -> bool:
         return self.mode == "demo"
+
+    @property
+    def app_signin(self) -> bool:
+        """The second check is an authenticator app instead of an SMS. Off unless chosen."""
+        return not self.demo and self.env.get("HEALTHHALO_SIGNIN") == "app"
+
+    @property
+    def invite(self) -> str:
+        """Production: a new account needs this code when it is set."""
+        return "" if self.demo else self.env.get("HEALTHHALO_INVITE", "")
 
     @property
     def public_url(self) -> str:

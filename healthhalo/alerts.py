@@ -127,6 +127,8 @@ class Alerts:
                     if not channel.simulated:
                         raise DeliveryError("no verified e-mail address is stored")
                     receipt = channel.send("", text, user["language"])
+                elif not self.auth.phone(user):  # the account was made with an authenticator app
+                    raise DeliveryError("no confirmed phone number is stored")
                 else:
                     receipt = channel.send(self.auth.phone(user), text, user["language"])
                 self._mark(d["id"], receipt.status, receipt.detail, receipt.reference)

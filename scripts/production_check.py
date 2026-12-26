@@ -3,19 +3,24 @@
 No message leaves this computer. The server must have been started with
 HEALTHHALO_MSG91_URL pointing at this script's port. See .github/workflows/ci.yml.
 
-    python scripts/production_check.py http://127.0.0.1:8765 --port 9091 [--again]
+    python scripts/production_check.py http://127.0.0.1:8765 --port 9091 [--again | --app]
 
 --again: the account from an earlier run must still exist (proof that data survived a restart).
+--app: the server was started with HEALTHHALO_SIGNIN=app, so no SMS provider is involved.
 """
 
 import argparse
 import json
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from healthhalo import totp
+
+INVITE = "invitation-for-checks"
 sent = []
 
 
@@ -57,6 +62,7 @@ def main():
     parser.add_argument("base")
     parser.add_argument("--port", type=int, default=9091)
     parser.add_argument("--again", action="store_true")
+    parser.add_argument("--app", action="store_true")
     args = parser.parse_args()
     threading.Thread(
         target=HTTPServer(("0.0.0.0", args.port), Provider).serve_forever, daemon=True
@@ -71,6 +77,8 @@ def main():
     c = Client(args.base)
     person = {"username": "deploy-check", "password": "a-long-test-phrase", "country": "+91",
               "phone": "9876543210"}  # fmt: skip
+    if args.app:
+        person = {k: person[k] for k in ("username", "password")}
     status, health, head = c("/api/health")
     check("healthy, in production mode, models ready",
           status == 200 and health["mode"] == "production" and health["models"] == "ready")  # fmt: skip
@@ -79,10 +87,16 @@ def main():
     check("private data needs a session", c("/api/cells")[0] == 401)
     check("no debug or API description routes",
           all(c(p)[0] in (401, 404) for p in ("/docs", "/openapi.json", "/redoc", "/api/debug")))  # fmt: skip
+    if not args.again:
+        check("no account without an invitation", c("/api/auth/register", person)[0] == 403)
+        person["invite"] = INVITE
     status, reply, _ = c("/api/auth/login" if args.again else "/api/auth/register", person)
     check("account survived" if args.again else "registration", status == 200)
-    check("the code is not in the reply", "demo_code" not in reply and len(sent) == 1)
-    code = sent[-1]["recipients"][0]["otp"]
+    check("the code is not in the reply", "demo_code" not in reply and len(sent) == (not args.app))
+    if args.app:
+        code = totp.code_at(reply["setup"]["secret"], int(time.time() // totp.STEP_SECONDS))
+    else:
+        code = sent[-1]["recipients"][0]["otp"]
     check("wrong code refused", c("/api/auth/verify", {"challenge": reply["challenge"],
           "code": "000000" if code != "000000" else "111111"})[0] == 401)  # fmt: skip
     status, user, _ = c("/api/auth/verify", {"challenge": reply["challenge"], "code": code})
@@ -108,14 +122,17 @@ def main():
     c("/api/profile", {"language": "ta", "consent": consent})
     c("/api/alerts/test", {})
     # A repeated test alert within ten minutes is merged, so only the first run sends a message.
-    check("alert by SMS after consent", args.again or len(sent) == before + 1)
+    check(
+        "no SMS without a number" if args.app else "alert by SMS after consent",
+        args.again or len(sent) == before + (not args.app),
+    )
     events = c(f"/api/passport/{cell['cell']}")[1]["events"]
     if args.again:
         check("stored events survived", any(e["detail"] == "deploy check" for e in events))
     else:
         c(f"/api/passport/{cell['cell']}", {"kind": "note", "happened_on": "2026-12-25",
                                             "detail": "deploy check"})  # fmt: skip
-        check("database is version 2", c("/api/admin")[1]["system"]["database_version"] == 2)
+    check("database is version 3", c("/api/admin")[1]["system"]["database_version"] == 3)
     check("backup", c("/api/admin/backup", {})[1].get("bytes", 0) > 0)
     check("sign out", c("/api/auth/logout", {})[0] == 200 and c("/api/cells")[0] == 401)
     print(f"{failed} failed")

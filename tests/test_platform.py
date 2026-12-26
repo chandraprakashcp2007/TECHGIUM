@@ -259,14 +259,19 @@ def test_production_fails_closed_without_a_provider(service, tmp_path, caplog):
 
 
 def test_production_never_returns_or_logs_the_code(db, tmp_path, caplog):
-    settings, box = production(tmp_path, HEALTHHALO_ADMIN_USER="viewer1"), Outbox()
+    settings, box = (
+        production(tmp_path, HEALTHHALO_ADMIN_USER="viewer1", HEALTHHALO_INVITE="i" * 16),
+        Outbox(),
+    )
     auth = Auth(db, settings, box)
-    reply = auth.register(**PERSON)
+    with pytest.raises(AuthError, match="invitation"):
+        auth.register(**PERSON)
+    reply = auth.register(**PERSON, invite="i" * 16)
     code = re.search(r"\d{6}", box.sent[0][1])[0]
     assert "demo_code" not in reply and code not in json.dumps(reply) and code not in caplog.text
     assert not [a for a in db.all("SELECT * FROM audit") if code in a["detail"]]
     assert auth.verify(reply["challenge"], code)[1]["role"] == "viewer"  # not the named admin
-    reply = auth.register(**OTHER)
+    reply = auth.register(**OTHER, invite="i" * 16)
     code = re.search(r"\d{6}", box.sent[-1][1])[0]
     assert auth.verify(reply["challenge"], code)[1]["role"] == "admin"
 

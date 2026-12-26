@@ -30,6 +30,19 @@ jobs:
           echo "::notice title=Tests on ${{ matrix.os }}::$(tail -1 result)"
       - run: uv run --no-sync python scripts/check_dependencies.py
 
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: |
+          uv run --no-sync --with mypy==2.5.0 mypy healthhalo --ignore-missing-imports | tee result || failed=1
+          grep "error:" result | head -40 | cut -c1-300 | sed 's/^/::error::/' || true
+          echo "::notice title=Types::$(tail -1 result)"
+          exit ${failed:-0}
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -79,6 +92,7 @@ jobs:
           cat > .env <<EOF
           HEALTHHALO_SECRET_KEY=$KEY
           HEALTHHALO_ADMIN_USER=deploy-check
+          HEALTHHALO_INVITE=invitation-for-checks
           HEALTHHALO_PUBLIC_URL=https://battery.example.org
           HEALTHHALO_MSG91_KEY=stand-in
           HEALTHHALO_MSG91_CODE_TEMPLATE=code
@@ -109,6 +123,24 @@ jobs:
           $DC run --rm --no-deps healthhalo sh -c '.venv/bin/python -m healthhalo restore --file $(ls data/app/backups/*.db | tail -1)'
           $DC up -d --wait --wait-timeout 90
           curl -sf http://127.0.0.1:8765/api/health
+      - name: Upgrade a copy of an old database, then use it
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          $DC stop
+          mkdir old && uv run --no-sync python scripts/old_database.py old/healthhalo.db G11C1
+          $DC run --rm --no-deps -v "$PWD/old:/old:ro" healthhalo .venv/bin/python -m healthhalo restore --file /old/healthhalo.db
+          $DC up -d --wait --wait-timeout 90
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --again | tee result
+          echo "::notice title=Upgrade of a version 1 database::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
+      - name: Sign-in by authenticator app, without any SMS provider
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          $DC down   # the volume with the other data stays
+          sed -i '/MSG91/d' .env && echo HEALTHHALO_SIGNIN=app >> .env
+          docker run -d --name app-signin --env-file .env -e HEALTHHALO_MODE=production -p 127.0.0.1:8765:8765 -e PORT=8765 healthhalo
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:8765/api/health; do sleep 1; done'
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --app | tee result
+          echo "::notice title=Authenticator journey in the container::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
       - if: always()
         run: docker compose -f deploy/compose.yaml -f override.yaml logs --tail 60
 

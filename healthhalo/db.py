@@ -128,6 +128,12 @@ MIGRATIONS = (
         at REAL NOT NULL
     );
     """,
+    """
+    ALTER TABLE users ADD COLUMN totp_enc BLOB NOT NULL DEFAULT x'';     -- encrypted app secret
+    ALTER TABLE users ADD COLUMN totp_step INTEGER NOT NULL DEFAULT 0;   -- last code used
+    ALTER TABLE users ADD COLUMN recovery_mac TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN enrol INTEGER NOT NULL DEFAULT 0;       -- set up the app again
+    """,
 )
 
 

@@ -9,7 +9,7 @@
 | Admin | Also manage users, read the audit log, back up the database |
 
 New accounts are viewers. In demo mode the first verified account is the administrator. In production
-it is the name in `HEALTHHALO_ADMIN_USER`. The last administrator cannot be removed or disabled.
+it is the name in `HEALTHHALO_ADMIN_USER`, and only when `HEALTHHALO_INVITE` is set. The last administrator cannot be removed or disabled.
 
 ## Daily work
 
@@ -17,6 +17,12 @@ it is the name in `HEALTHHALO_ADMIN_USER`. The last administrator cannot be remo
 - Change a role, then select **Save role**. **Disable** ends that person's sessions.
 - **Back up database** writes a dated file to `data/app/backups`. Restore is described in
   [install.md](install.md).
+
+## Accounts on a server
+
+- Give `HEALTHHALO_INVITE` only to people who may open an account. Change it if it leaks.
+- With sign-in by app, help somebody who lost both phone and recovery key: check who they are, then run
+  `python -m healthhalo reset-authenticator NAME` on the server. Their next correct password shows a new key.
 
 ## Alert rules
 
