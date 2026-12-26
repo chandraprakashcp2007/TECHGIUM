@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ import yaml
 
 from healthhalo import __version__, batteries, batteryc, isu
 from healthhalo.gate import GRADE_MEANING, Decision, GateConfig, decide, to_assessment
-from healthhalo.live import Session
+from healthhalo.live import Event, Session
 from healthhalo.manifest import ROOT
 from healthhalo.pipeline import Bundle, assess
 from healthhalo.quality import CHECKS
@@ -47,7 +48,7 @@ class Service:
         self.refusals = batteries.refusals(known.get(self.battery), known.model_scope)
         self.session: Session | None = None
         self.limits: dict = {}  # bench limits, set by the application
-        self.on_event = None  # called as on_event(session, event)
+        self.on_event: Callable[[Session, Event], None] | None = None
         self.recordings: Path | None = None  # readings from a real device are saved here
         self.records: dict[tuple[str, int], isu.Record] = {}
         self.bundles: dict[str, Bundle] = {}
@@ -188,7 +189,12 @@ class Service:
                 if self.recordings and not mock else None,
             )  # fmt: skip
         self.stop_live()
-        session.on_event = lambda e: self.on_event(session, e) if self.on_event else None
+
+        def tell(event: Event) -> None:
+            if self.on_event:
+                self.on_event(session, event)
+
+        session.on_event = tell
         self.session = session
         session.start()
 

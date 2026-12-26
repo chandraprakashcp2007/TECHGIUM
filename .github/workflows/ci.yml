@@ -145,6 +145,46 @@ jobs:
       - if: always()
         run: docker compose -f deploy/compose.yaml -f override.yaml logs --tail 60
 
+  server:   # the real server setup, on both processor types, with a local certificate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v6
+      - name: Set up the server
+        run: |
+          uv sync --frozen --no-dev
+          sudo git config --global --add safe.directory "$PWD"
+          sudo HH_SITE=localhost HH_ADMIN=deploy-check HH_SKIP_CHECKS=1 bash deploy/server/setup.sh
+          test "$(sudo stat -c %a .env)" = 600
+      - name: Journey over HTTPS, then restart, restore, update and rollback
+        run: |
+          DC="sudo docker compose -p healthhalo --env-file .env -f deploy/compose.yaml -f deploy/server/compose.yaml"
+          $DC cp caddy:/data/caddy/pki/authorities/local/root.crt root.crt && sudo chmod 644 root.crt
+          export SSL_CERT_FILE=$PWD/root.crt HEALTHHALO_CHECK_INVITE=$(sudo hh invite | sed -n 's/HEALTHHALO_INVITE=//p')
+          echo "::add-mask::$HEALTHHALO_CHECK_INVITE"
+          check() { uv run --no-sync python scripts/production_check.py https://localhost --app --state "$RUNNER_TEMP/state" "$@"; }
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          check | tee first
+          saved=$(sudo hh backup | tail -1)
+          sudo docker kill --signal=KILL healthhalo-healthhalo-1; sudo hh watch
+          check --again | tee after-crash
+          sudo hh restore "$saved"; check --again | tee after-restore
+          sudo git -c user.name=ci -c user.email=ci@example.org commit -q --allow-empty -m next
+          sudo HH_SKIP_CHECKS=1 hh deploy "$(sudo git rev-parse HEAD)"; check --again | tee after-update
+          sudo hh rollback; check --again | tee after-rollback
+          test "$(sudo sed -n 's/^HH_TAG=//p' .env)" = "$(sudo git rev-parse HEAD)"
+          test -z "$(sudo ss -ltnH | awk '{print $4}' | grep -E ':8765$' | grep -v '^127.0.0.1')"
+          sudo systemctl is-active healthhalo-backup.timer healthhalo-watch.timer
+          echo "::notice title=Server on ${{ matrix.os }}::$(cat first after-* | grep -c '^ok') checks passed, $(cat first after-* | grep -c '^FAIL') failed"
+      - if: always()
+        run: sudo docker logs --tail 60 healthhalo-healthhalo-1; sudo docker logs --tail 20 healthhalo-caddy-1
+
   firmware:
     runs-on: ubuntu-latest
     timeout-minutes: 15

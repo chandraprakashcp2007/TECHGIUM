@@ -200,21 +200,24 @@ def channels(settings: Settings, webhook_key: Callable[[str], str]) -> dict[str,
     calls = settings.env.get("HEALTHHALO_CALLS") == "1"  # a separate, deliberate switch
     base = settings.public_url if settings.public_url.startswith("https://") else ""
 
-    twilio = env("TWILIO", "SID", "TOKEN", "FROM")
-    if all(twilio):
+    sid, token, sender = env("TWILIO", "SID", "TOKEN", "FROM")
+    if sid and token and sender:
         callback = f"{base}/api/webhooks/twilio" if base else ""
-        out["sms"] = Twilio("sms", *twilio, callback)
+        out["sms"] = Twilio("sms", sid, token, sender, callback)
         if calls:
-            out["call"] = Twilio("call", *twilio, callback)
+            out["call"] = Twilio("call", sid, token, sender, callback)
     key, code_template, alert_template = env("MSG91", "KEY", "CODE_TEMPLATE", "ALERT_TEMPLATE")
     if key and code_template:  # preferred in India
         # Another address is only for a test stand-in, see scripts/production_check.py.
         out["sms"] = Msg91(key, code_template, alert_template, env("MSG91", "URL")[0])
-    exotel = env("EXOTEL", "SID", "KEY", "TOKEN", "CALLER", "FLOW_EN", "FLOW_TA")
+    names = ("SID", "KEY", "TOKEN", "CALLER", "FLOW_EN", "FLOW_TA")
+    account, user, secret, caller, english, tamil = exotel = env("EXOTEL", *names)
     if calls and all(exotel):
         host = env("EXOTEL", "HOST")[0] or "api.exotel.com"
         callback = f"{base}/api/webhooks/exotel?key={webhook_key('exotel')}" if base else ""
-        out["call"] = Exotel(*exotel[:4], {"en": exotel[4], "ta": exotel[5]}, host, callback)
+        out["call"] = Exotel(
+            account, user, secret, caller, {"en": english, "ta": tamil}, host, callback
+        )
     mail = env("SMTP", "HOST", "PORT", "USER", "PASSWORD", "FROM")
     if all(mail):
         out["email"] = Smtp(mail[0], int(mail[1]), *mail[2:])
@@ -248,7 +251,8 @@ def parse_status(
         pairs = urllib.parse.parse_qsl(body.decode(), keep_blank_values=True, max_num_fields=60)
         data = dict(pairs)
     if provider == "msg91":
-        reports = data.get("report") if isinstance(data.get("report"), list) else [data]
+        listed = data.get("report")
+        reports = listed if isinstance(listed, list) else [data]
         reference = data.get("requestId") or data.get("request_id") or ""
         found = [(reference or r.get("requestId", ""), r.get("status") or r.get("desc") or "")
                  for r in reports if isinstance(r, dict)]  # fmt: skip

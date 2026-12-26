@@ -3,24 +3,27 @@
 No message leaves this computer. The server must have been started with
 HEALTHHALO_MSG91_URL pointing at this script's port. See .github/workflows/ci.yml.
 
-    python scripts/production_check.py http://127.0.0.1:8765 --port 9091 [--again | --app]
+    python scripts/production_check.py http://127.0.0.1:8765 --port 9091 [--again] [--app --state FILE]
 
 --again: the account from an earlier run must still exist (proof that data survived a restart).
 --app: the server was started with HEALTHHALO_SIGNIN=app, so no SMS provider is involved.
+--state: keeps the authenticator secret of the test account, so that --again can sign in.
 """
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 from healthhalo import totp
 
-INVITE = "invitation-for-checks"
+INVITE = os.environ.get("HEALTHHALO_CHECK_INVITE", "invitation-for-checks")
 sent = []
 
 
@@ -63,6 +66,7 @@ def main():
     parser.add_argument("--port", type=int, default=9091)
     parser.add_argument("--again", action="store_true")
     parser.add_argument("--app", action="store_true")
+    parser.add_argument("--state", type=Path)
     args = parser.parse_args()
     threading.Thread(
         target=HTTPServer(("0.0.0.0", args.port), Provider).serve_forever, daemon=True
@@ -94,7 +98,16 @@ def main():
     check("account survived" if args.again else "registration", status == 200)
     check("the code is not in the reply", "demo_code" not in reply and len(sent) == (not args.app))
     if args.app:
-        code = totp.code_at(reply["setup"]["secret"], int(time.time() // totp.STEP_SECONDS))
+        if args.again:
+            state = json.loads(args.state.read_text())
+            while int(time.time() // totp.STEP_SECONDS) <= state["step"]:
+                time.sleep(1)  # each code works once
+        else:
+            state = {"secret": reply["setup"]["secret"]}
+        state["step"] = int(time.time() // totp.STEP_SECONDS)
+        code = totp.code_at(state["secret"], state["step"])
+        if args.state:
+            args.state.write_text(json.dumps(state))
     else:
         code = sent[-1]["recipients"][0]["otp"]
     check("wrong code refused", c("/api/auth/verify", {"challenge": reply["challenge"],

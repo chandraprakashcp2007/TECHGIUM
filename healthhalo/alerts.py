@@ -68,11 +68,11 @@ class Alerts:
                 self.db.run("UPDATE alerts SET last_seen = ?, count = count + 1 WHERE id = ?",
                             now, same["id"])  # fmt: skip
                 return same["id"]
-            alert = self.db.run(
+            alert = self.db.insert(
                 "INSERT INTO alerts (event_key, kind, severity, origin, battery, evidence,"
                 " created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 key, kind, severity, origin, battery, json.dumps(evidence), now, now,
-            ).lastrowid  # fmt: skip
+            )  # fmt: skip
         for user in self._people():
             self._queue(alert, user, "app", True, "DELIVERED", "Shown in the application.")
             if user["consent"].get("browser"):
@@ -114,7 +114,7 @@ class Alerts:
             if d["channel"].startswith("contact:"):
                 self._call_contact(d)
                 continue
-            user = self.db.one("SELECT * FROM users WHERE id = ?", d["user_id"])
+            user = self.db.row("SELECT * FROM users WHERE id = ?", d["user_id"])
             # Consent may have been withdrawn while the message waited.
             if not json.loads(user["consent"]).get(d["channel"]) or user["disabled"]:
                 self._mark(d["id"], "SKIPPED", "No consent for this channel.")
@@ -191,7 +191,7 @@ class Alerts:
             self.db.run("UPDATE alerts SET escalated = 1 WHERE id = ?", a["id"])
             for user in self._people():
                 agreed = bool(user["consent"].get("call"))
-                recent = self.db.one(
+                recent = self.db.row(
                     "SELECT COUNT(*) AS n FROM deliveries WHERE user_id = ? AND channel = 'call'"
                     " AND status != 'SKIPPED' AND at > ?", user["id"], now - 3600)["n"]  # fmt: skip
                 allowed = agreed and recent < self.config.max_calls_per_hour
@@ -208,7 +208,7 @@ class Alerts:
                 for c in self.db.all("SELECT id FROM contacts WHERE user_id = ?"
                                      " AND confirmed_at IS NOT NULL", user["id"]):  # fmt: skip
                     name = f"contact:{c['id']}"
-                    recent = self.db.one(
+                    recent = self.db.row(
                         "SELECT COUNT(*) AS n FROM deliveries WHERE user_id = ? AND channel = ?"
                         " AND status != 'SKIPPED' AND at > ?", user["id"], name, now - 3600)["n"]  # fmt: skip
                     ok = recent < self.config.max_calls_per_hour

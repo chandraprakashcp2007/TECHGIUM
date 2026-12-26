@@ -14,6 +14,8 @@ import secrets
 import threading
 import time
 from collections import defaultdict, deque
+from collections.abc import Mapping
+from typing import Any
 
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error
@@ -146,7 +148,7 @@ class Auth:
                 mac, number[-2:], "viewer",
                 time.time(),
             )  # fmt: skip
-            user = self.db.one("SELECT * FROM users WHERE username = ?", username)
+            user = self.db.row("SELECT * FROM users WHERE username = ?", username)
             self.db.audit("register", user["id"])
         return self._challenge(user, "login")
 
@@ -156,17 +158,16 @@ class Auth:
         locked = bool(user and user["locked_until"] > now)
         try:  # always spend the hashing time, so timing does not reveal whether a name exists
             self._hasher.verify(user["password_hash"] if user else self._decoy, password)
-            good = bool(user)
+            good = user is not None
         except Argon2Error:
             good = False
         try:
             mac = self._mac("phone", normalise_phone(country, phone))
         except AuthError:
             mac = ""
-        if good and not self.settings.app_signin:
-            good = hmac.compare_digest(user["phone_mac"], mac)
-        good = good and not user["disabled"]
-        if locked or not good:
+        if user and not self.settings.app_signin:
+            good = good and hmac.compare_digest(user["phone_mac"], mac)
+        if user is None or locked or not good or user["disabled"]:
             if user and not locked:
                 self._failure(user)
             self.db.audit("login refused", user["id"] if user else None)
@@ -176,7 +177,7 @@ class Auth:
     def _failure(self, user: dict) -> None:
         with self.db.transaction():
             self.db.run("UPDATE users SET failures = failures + 1 WHERE id = ?", user["id"])
-            count = self.db.one("SELECT failures FROM users WHERE id = ?", user["id"])["failures"]
+            count = self.db.row("SELECT failures FROM users WHERE id = ?", user["id"])["failures"]
             if count >= LOCK_AFTER:
                 self.db.run("UPDATE users SET failures = 0, locked_until = ? WHERE id = ?",
                             time.time() + LOCK_SECONDS, user["id"])  # fmt: skip
@@ -186,7 +187,7 @@ class Auth:
 
     def _daily_limit(self, user_id: int, now: float) -> None:
         """Sign-in codes and contact invitations share one limit, because both cost money."""
-        sent = self.db.one(
+        sent = self.db.row(
             "SELECT (SELECT COUNT(*) FROM challenges WHERE sent_at > ?)"
             " + (SELECT COUNT(*) FROM audit WHERE action = 'contact invited' AND at > ?) AS n",
             now - 86400, now - 86400,
@@ -200,9 +201,9 @@ class Auth:
         """Ask for a code from the authenticator app. A new account receives its secret here."""
         now, setup = time.time(), None
         with self.db.transaction():
-            tries = self.db.one("SELECT COUNT(*) AS n FROM challenges WHERE user_id = ?"
+            tries = self.db.row("SELECT COUNT(*) AS n FROM challenges WHERE user_id = ?"
                                 " AND sent_at > ?", user["id"], now - 3600)  # fmt: skip
-            wrong = self.db.one("SELECT COUNT(*) AS n FROM audit WHERE user_id = ? AND at > ?"
+            wrong = self.db.row("SELECT COUNT(*) AS n FROM audit WHERE user_id = ? AND at > ?"
                                 " AND action = 'code refused'", user["id"], now - 86400)  # fmt: skip
             if tries["n"] >= APP_TRIES_PER_HOUR or wrong["n"] >= WRONG_APP_CODES_PER_DAY:
                 raise AuthError("Too many attempts. Try again later.", 429)
@@ -285,10 +286,10 @@ class Auth:
             c = self.db.one("SELECT * FROM challenges WHERE id_hash = ? AND purpose = ?",
                             ident, purpose)  # fmt: skip
             alive = c and not c["used"] and c["expires_at"] > time.time()
-            if alive and c["attempts"] < MAX_ATTEMPTS:
+            if c and alive and c["attempts"] < MAX_ATTEMPTS:
                 self.db.run("UPDATE challenges SET attempts = attempts + 1 WHERE id_hash = ?",
                             ident)  # fmt: skip
-                user = self.db.one("SELECT * FROM users WHERE id = ?", c["user_id"])
+                user = self.db.row("SELECT * FROM users WHERE id = ?", c["user_id"])
                 if c["code_mac"]:
                     good = hmac.compare_digest(c["code_mac"], self._mac("code", ident, code))
                 else:
@@ -311,7 +312,7 @@ class Auth:
         if not c:
             raise AuthError("Start again from the sign-in page.", 401)
         return self._challenge(
-            self.db.one("SELECT * FROM users WHERE id = ?", c["user_id"]), c["purpose"]
+            self.db.row("SELECT * FROM users WHERE id = ?", c["user_id"]), c["purpose"]
         )
 
     def verify(self, token: str, code: str) -> tuple[str, dict]:
@@ -378,7 +379,7 @@ class Auth:
         user = self.db.one("SELECT * FROM users WHERE username = ? AND verified = 1", username)
         mac = self._mac("recovery", key.strip().lower().replace("-", ""))
         good = hmac.compare_digest((user or {}).get("recovery_mac") or "none", mac)
-        if not good or user["disabled"]:
+        if user is None or not good or user["disabled"]:
             self.db.audit("recovery refused", user["id"] if user else None)
             raise AuthError("The username or recovery key is not correct.", 401)
         with self.db.transaction():
@@ -452,12 +453,12 @@ class Auth:
             if not old and len(self.contacts(user_id)) >= MAX_CONTACTS:
                 raise AuthError(f"At most {MAX_CONTACTS} contacts are possible.", 409)
             self.db.run("DELETE FROM contacts WHERE user_id = ? AND phone_mac = ?", user_id, mac)
-            ident = self.db.run(
+            ident = self.db.insert(
                 "INSERT INTO contacts (user_id, name, phone_enc, phone_mac, phone_hint, language,"
                 " code_mac, code_expires, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 user_id, name, self._fernet.encrypt(number.encode()), mac, number[-2:], language,
                 self._mac("contact", mac, code), now + 2 * CODE_SECONDS, now,
-            ).lastrowid  # fmt: skip
+            )  # fmt: skip
         try:
             receipt = self.send_code(number, code)
         except DeliveryError as e:
@@ -473,7 +474,7 @@ class Auth:
         with self.db.transaction():
             c = self.db.one("SELECT * FROM contacts WHERE id = ? AND user_id = ?", ident, user_id)
             alive = c and c["code_expires"] > time.time() and c["attempts"] < MAX_ATTEMPTS
-            if alive:
+            if c and alive:
                 self.db.run("UPDATE contacts SET attempts = attempts + 1 WHERE id = ?", ident)
                 if hmac.compare_digest(c["code_mac"], self._mac("contact", c["phone_mac"], code)):
                     self.db.run("UPDATE contacts SET confirmed_at = ?, code_expires = 0 WHERE id = ?",
@@ -520,7 +521,7 @@ class Auth:
                 "consent": dict.fromkeys(CONSENT, False) | json.loads(user["consent"]),
                 "created_at": user["created_at"]}  # fmt: skip
 
-    def preferences(self, user_id: int, language: str, consent: dict[str, bool]) -> None:
+    def preferences(self, user_id: int, language: str, consent: Mapping[Any, bool]) -> None:
         self.db.run("UPDATE users SET language = ?, consent = ? WHERE id = ?", language,
                     json.dumps({k: bool(consent.get(k)) for k in CONSENT}), user_id)  # fmt: skip
         self.db.audit("preferences changed", user_id,

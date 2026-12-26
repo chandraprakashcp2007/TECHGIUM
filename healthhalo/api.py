@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from healthhalo import __version__, batteries, batteryc, documents, registry
 from healthhalo.alerts import AlertConfig, Alerts
@@ -41,7 +41,14 @@ ROLES = {"viewer": 0, "engineer": 1, "admin": 2}
 UNRELIABLE = {"Missing values", "Data gap", "Stuck voltage", "Device restart",
               "Current sensor not responding", "Temperature sensor not responding"}  # fmt: skip
 
-Family = Literal[tuple(batteryc.FAMILIES)]
+
+def _known(family: str) -> str:
+    if family not in batteryc.FAMILIES:
+        raise ValueError("unknown fault family")
+    return family
+
+
+Family = Annotated[str, AfterValidator(_known)]
 Level = Annotated[int, Query(ge=0, le=5)]
 Seed = Annotated[int, Query(ge=0, le=9999)]
 Language = Literal["en", "ta", "tanglish"]
@@ -225,7 +232,7 @@ class Hub:
     def _watch_silence(self) -> None:
         s = self.service.session
         silent = bool(s and s.state == "running" and time.monotonic() - s.last_line_at > 5)
-        if silent and not self._silent:
+        if s and silent and not self._silent:
             self.alerts.raise_("connection", "DATA UNRELIABLE", origin=origin(s), battery=s.label,
                                evidence={"check": "Silent device", "detail": "no line for 5 s"})  # fmt: skip
         self._silent = silent
@@ -378,7 +385,7 @@ def routes(hub: Hub, auth: Auth, db: Database) -> APIRouter:
     @r.get("/api/auth/me")
     def me(request: Request):
         user = request.state.user
-        out = {"mode": hub.settings.mode, "user": None, "invite": bool(hub.settings.invite),
+        out: dict = {"mode": hub.settings.mode, "user": None, "invite": bool(hub.settings.invite),
                "signin": "app" if hub.settings.app_signin else "sms"}  # fmt: skip
         if user:
             out["user"] = auth.public(user) | {"csrf": user["csrf"]}

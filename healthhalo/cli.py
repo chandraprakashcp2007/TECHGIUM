@@ -120,9 +120,9 @@ def main(argv: list[str] | None = None) -> int:
 
         settings = Settings.load()
         db = Database(settings.data_dir / "healthhalo.db")
-        done = Auth(db, settings).enrol_again(args.username)
+        known = Auth(db, settings).enrol_again(args.username)
         db.close()
-        if not done:
+        if not known:
             parser.error("there is no confirmed account with this name")
         print("The next sign-in with the correct password shows a new key for the app.")
     elif args.command == "calibrate":

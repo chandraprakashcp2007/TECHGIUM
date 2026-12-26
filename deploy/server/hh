@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Operate HEALTHHALO on a server. Run as root.
+#   hh status              what runs, health, newest backup
+#   hh invite              show the invitation code and the administrator's name
+#   hh new-invite          replace the invitation code
+#   hh backup              checked copy in /var/backups/healthhalo (daily by itself; 14 are kept)
+#   hh restore FILE        put a backup back; the replaced database is kept
+#   hh deploy COMMIT       update to a commit whose checks passed; goes back by itself on failure
+#   hh rollback            go back to the commit before the last update
+#   hh reset-app NAME      let a user set up the authenticator app again
+#   hh watch               restart after repeated failed health checks (every 5 minutes by itself)
+set -euo pipefail
+
+main() {
+  app=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
+  cd "$app"
+  backups=/var/backups/healthhalo
+  case "${1:-}" in
+    status) status ;;
+    invite) grep -E "^HEALTHHALO_(INVITE|ADMIN_USER)=" .env ;;
+    new-invite) setting HEALTHHALO_INVITE "$(openssl rand -hex 16)"; compose up -d; wait_healthy ;;
+    backup) backup ;;
+    restore) restore "$2" ;;
+    deploy) deploy "$2" ;;
+    rollback) rollback ;;
+    reset-app) compose exec -T healthhalo .venv/bin/python -m healthhalo reset-authenticator "$2" ;;
+    watch) watch ;;
+    *) sed -n '2,12p' "$(readlink -f "$0")"; exit 2 ;;
+  esac
+}
+
+value() { sed -n "s/^$1=//p" .env | tail -1; }
+setting() {  # change one line of .env, keeping its permissions
+  if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi
+}
+compose() {
+  docker compose -p healthhalo --env-file .env -f deploy/compose.yaml -f deploy/server/compose.yaml "$@"
+}
+healthy() { curl -fsS -m 10 http://127.0.0.1:8765/api/health >/dev/null 2>&1; }
+wait_healthy() { for _ in $(seq 45); do healthy && return 0; sleep 2; done; return 1; }
+
+status() {
+  compose ps
+  healthy && echo "health: ok" || echo "health: FAILED"
+  echo "address: https://$(value HH_SITE)"
+  echo "commit: $(value HH_TAG)"
+  echo "newest backup: $(ls -t $backups/*.db 2>/dev/null | head -1)"
+  df -h / | tail -1
+}
+
+backup() {
+  local name="auto-$(date -u +%Y%m%d-%H%M%S).db" part
+  part="$backups/$name.part"
+  mkdir -p $backups
+  compose exec -T healthhalo .venv/bin/python -m healthhalo backup --out "data/app/backups/$name" >/dev/null
+  compose cp "healthhalo:/app/data/app/backups/$name" "$part" 2>/dev/null
+  # Check the copy that would be used after a failure, not the original.
+  compose exec -T healthhalo .venv/bin/python - "data/app/backups/$name" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+assert c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+print("users:", c.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+PY
+  local inside outside
+  inside=$(compose exec -T healthhalo sha256sum "data/app/backups/$name" | cut -d' ' -f1)
+  outside=$(sha256sum "$part" | cut -d' ' -f1)
+  [ "$inside" = "$outside" ] || { echo "backup copy differs"; exit 1; }
+  chmod 600 "$part"; mv "$part" "$backups/$name"
+  compose exec -T healthhalo rm "data/app/backups/$name"
+  ls -t $backups/auto-*.db | tail -n +15 | xargs -r rm --
+  echo "$backups/$name"
+}
+
+restore() {
+  local file; file=$(readlink -f "$1")
+  [ -f "$file" ] || { echo "no such file: $1"; exit 1; }
+  local copy; copy=$(mktemp -d); cp "$file" "$copy/restore.db"; chmod 755 "$copy"; chmod 644 "$copy/restore.db"
+  compose stop healthhalo
+  local ok=0
+  compose run --rm --no-deps -T -v "$copy:/restore:ro" healthhalo \
+    .venv/bin/python -m healthhalo restore --file /restore/restore.db || ok=1
+  rm -r "$copy"
+  compose up -d
+  wait_healthy && [ $ok = 0 ]
+}
+
+checks_passed() {  # every automated check of this commit on GitHub
+  [ "${HH_SKIP_CHECKS:-}" = 1 ] && return 0
+  local repo; repo=$(git remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')
+  curl -fsS "https://api.github.com/repos/$repo/commits/$1/check-runs?per_page=100" | python3 -c '
+import json, sys
+runs = json.load(sys.stdin)["check_runs"]
+sys.exit(not runs or any(r["conclusion"] not in ("success", "skipped", "neutral") for r in runs))'
+}
+
+deploy() {
+  local new old saved=""
+  git cat-file -e "$1^{commit}" 2>/dev/null || git fetch -q origin
+  new=$(git rev-parse --verify "$1^{commit}")
+  old=$(value HH_TAG)
+  checks_passed "$new" || { echo "The checks of $new have not all passed. Nothing was changed."; exit 1; }
+  [ "$old" = none ] || saved=$(backup | tail -1)
+  git checkout -q "$new"
+  setting HH_TAG "$new"
+  if compose build healthhalo && compose up -d && wait_healthy; then
+    [ "$old" = none ] || [ "$old" = "$new" ] || { setting HH_PREVIOUS "$old"; setting HH_PREVIOUS_BACKUP "$saved"; }
+    echo "running $new"
+    return
+  fi
+  compose logs --tail 40 healthhalo || true
+  if [ "$old" != none ]; then
+    echo "The new version did not start. Going back to $old."
+    go_back "$old" "$saved"
+  fi
+  exit 1
+}
+
+go_back() {  # an older program refuses a newer database, so its backup goes back with it
+  setting HH_TAG "$1"
+  git checkout -q "$1"
+  compose up -d || true
+  wait_healthy || restore "$2"
+}
+
+rollback() {
+  local old; old=$(value HH_PREVIOUS)
+  [ -n "$old" ] || { echo "There is no earlier version."; exit 1; }
+  backup
+  echo "If $old cannot read the present database, the backup made before the update is used."
+  echo "Changes since then stay in the backup just made."
+  go_back "$old" "$(value HH_PREVIOUS_BACKUP)"
+}
+
+watch() {
+  for _ in 1 2 3; do healthy && return 0; sleep 20; done
+  echo "three failed health checks: restarting"
+  compose up -d
+  compose restart healthhalo
+  wait_healthy
+}
+
+main "$@"
+exit

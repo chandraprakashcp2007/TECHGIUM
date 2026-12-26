@@ -178,6 +178,20 @@ class Database:
             row = self._c.execute(sql, args).fetchone()
         return dict(row) if row else None
 
+    def row(self, sql: str, *args) -> dict:
+        """Like one(), for a row that must exist."""
+        found = self.one(sql, *args)
+        if found is None:
+            raise LookupError("an expected database row is missing")
+        return found
+
+    def insert(self, sql: str, *args) -> int:
+        """The new row's number."""
+        number = self.run(sql, *args).lastrowid
+        if number is None:
+            raise LookupError("the database did not store the row")
+        return number
+
     def all(self, sql: str, *args) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._c.execute(sql, args).fetchall()]
@@ -211,8 +225,7 @@ class Database:
             raise ValueError(f"{source} is not a usable HEALTHHALO backup")
         kept = None
         if target.exists():
-            kept = Database(target)  # opening merges any unfinished log into the file
-            kept.close()
+            Database(target).close()  # opening merges any unfinished log into the file
             kept = target.with_name(f"{target.name}.before-restore-{int(time.time())}")
             target.rename(kept)
         target.parent.mkdir(parents=True, exist_ok=True)

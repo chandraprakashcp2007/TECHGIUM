@@ -13,6 +13,7 @@ import re
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
+from typing import Literal, get_args
 
 import numpy as np
 
@@ -20,7 +21,8 @@ from healthhalo.telemetry import Telemetry
 
 RECONNECT_TRIES = 30
 RECONNECT_WAIT_S = 2.0
-FAULTS = ("dropout", "stuck", "offset", "noise", "drift", "gain")
+Fault = Literal["dropout", "stuck", "offset", "noise", "drift", "gain"]
+FAULTS: tuple[str, ...] = get_args(Fault)
 _LINE = re.compile(
     r"^\$(HH1,([A-Za-z0-9_-]{1,24}),(\d{1,10}),(\d{1,10}),([^,*]{1,12}),([^,*]{1,12}),"
     r"([^,*]{1,12}),([A-Za-z0-9_-]{1,16}))\*([0-9A-Fa-f]{2})$"

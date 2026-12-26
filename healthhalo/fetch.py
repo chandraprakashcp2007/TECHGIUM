@@ -99,13 +99,20 @@ def select(members: list[zipfile.ZipInfo], n_conditions: int, seed: int) -> list
     return [rng.choice(groups[g]) for g in rng.sample(sorted(groups), n_conditions)]
 
 
+def cell_name(member: str) -> str:
+    match = MEMBER.search(member)
+    if match is None:
+        raise ValueError(f"unexpected file name in the archive: {member}")
+    return match[1]
+
+
 def fetch(out: Path, n_conditions: int, seed: int, dry_run: bool) -> dict:
     remote = RangeFile(ARCHIVE_URL, BUDGET_BYTES)
     archive = zipfile.ZipFile(io.BufferedReader(remote, 1 << 16))
     chosen = select(archive.infolist(), n_conditions, seed)
     planned = sum(m.compress_size for m in chosen)
     summary = {
-        "cells": [MEMBER.search(m.filename)[1] for m in chosen],
+        "cells": [cell_name(m.filename) for m in chosen],
         "planned_bytes": planned,
         "budget_bytes": BUDGET_BYTES,
     }
@@ -116,7 +123,7 @@ def fetch(out: Path, n_conditions: int, seed: int, dry_run: bool) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     files = []
     for m in chosen:
-        name = MEMBER.search(m.filename)[1] + ".json"
+        name = cell_name(m.filename) + ".json"
         body = archive.read(m)  # raises BadZipFile if the CRC-32 does not match
         (out / name).write_bytes(body)
         files.append(
