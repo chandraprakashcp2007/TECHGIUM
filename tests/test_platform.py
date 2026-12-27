@@ -272,7 +272,7 @@ def test_production_never_returns_or_logs_the_code(db, tmp_path, caplog):
     )
     auth = Auth(db, settings, box)
     with pytest.raises(AuthError, match="invitation"):
-        auth.register(**PERSON)
+        auth.register(**OTHER)  # the administrator's name
     reply = auth.register(**PERSON, invite="i" * 16)
     code = re.search(r"\d{6}", box.sent[0][1])[0]
     assert "demo_code" not in reply and code not in json.dumps(reply) and code not in caplog.text
@@ -422,7 +422,9 @@ def engine(db, auth):
 
 
 def person(auth, **consent):
+    """Somebody whose number was confirmed by a real SMS. A demo code would block real messages."""
     _, user = enter(auth)
+    auth.db.run("UPDATE users SET phone_proof = 'sms' WHERE id = ?", user["id"])
     auth.preferences(user["id"], "ta", consent)
     return user
 

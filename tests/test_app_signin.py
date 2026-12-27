@@ -150,7 +150,8 @@ def test_a_strangers_account_never_becomes_administrator(tmp_path):
 def test_the_whole_journey_over_http(service, tmp_path):
     with TestClient(create_app(service, settings(tmp_path))) as c:
         assert c.get("/api/auth/me").json() == {"mode": "production", "user": None,
-                                                "invite": True, "signin": "app"}  # fmt: skip
+                                                "invite": True, "signin": "app",
+                                                "demo_otp": False}  # fmt: skip
         assert c.post("/api/auth/register", json=ME).status_code == 403
         r = c.post("/api/auth/register", json=ME | {"invite": INVITE}).json()
         assert "demo_code" not in r
