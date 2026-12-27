@@ -98,7 +98,8 @@ class Auth:
 
     def _load_key(self) -> bytes:
         if key := self.settings.env.get("HEALTHHALO_SECRET_KEY"):
-            return key.encode()
+            # Hosts generate ordinary base64; the key format wants the web-safe letters.
+            return key.strip().replace("+", "-").replace("/", "_").encode()
         if not self.settings.demo:
             raise RuntimeError("production mode needs HEALTHHALO_SECRET_KEY")
         path = self.settings.data_dir / "secret.key"

@@ -118,8 +118,7 @@ def test_failed_transaction_leaves_nothing(db):
 def test_secrets_are_not_stored_in_plain_text(auth, db):
     c = auth.register(**PERSON)
     session, _ = auth.verify(c["challenge"], c["demo_code"])
-    db.run("PRAGMA wal_checkpoint(TRUNCATE)")
-    raw = db.path.read_bytes()
+    raw = db.backup(tmp_path / "all.db").read_bytes()
     for secret in (PERSON["password"], PERSON["phone"], c["demo_code"], c["challenge"], session):
         assert secret.encode() not in raw
     assert db.one("SELECT password_hash FROM users")["password_hash"].startswith("$argon2id$")
@@ -256,6 +255,14 @@ def test_production_fails_closed_without_a_provider(service, tmp_path, caplog):
     assert reply.status_code == 503 and "demo_code" not in reply.text
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app(service, Settings(mode="production", data_dir=tmp_path / "q"))
+
+
+def test_a_key_made_by_the_host_is_accepted(db, tmp_path):
+    ordinary = "+/+/" + "A" * 39 + "="
+    auth = Auth(db, production(tmp_path, HEALTHHALO_SECRET_KEY=ordinary), Outbox())
+    same = Auth(db, production(tmp_path, HEALTHHALO_SECRET_KEY="-_-_" + "A" * 39 + "="), Outbox())
+    assert same._fernet.decrypt(auth._fernet.encrypt(b"x")) == b"x"
+    assert auth._mac("a") == same._mac("a")
 
 
 def test_production_never_returns_or_logs_the_code(db, tmp_path, caplog):
