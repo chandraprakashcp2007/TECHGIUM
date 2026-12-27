@@ -24,7 +24,7 @@ every check while the health estimate is wrong. See the [model evaluation](docs/
 - HALO AI answers in English, Tamil and Tanglish from checked data, by text or voice.
 - Records alerts with their origin, plays them in Tamil, and simulates SMS and calls in demo mode. Adapters for
   Indian and international providers are ready but have never sent anything real.
-- Refuses to judge batteries it was not tested on.
+- Refuses to judge batteries it was not tested on. The models failed on all three outside cells we tried.
 - Shows a drawn motorcycle and digital twin, seven printable reports and a benchmark of 95 simulated
   fault settings.
 
@@ -59,7 +59,7 @@ uv run python experiments/E08_rul/run.py --out artifacts/E08
 uv run python experiments/E09_external/run.py --bundles artifacts/E02 --out artifacts/E09
 ```
 
-E12 to E14 are described in the [model evaluation](docs/model-evaluation.md#repeat-it).
+E12 to E15 are described in the [model evaluation](docs/model-evaluation.md#repeat-it).
 
 `fetch` stops before it passes 95 MB. The files unpack to about 590 MB. Runs never overwrite a
 folder, so choose a new name to repeat one. The dashboard shows the newest run.
@@ -73,14 +73,14 @@ with `SYN-`. The parameters are invented, so the data is for testing code only.
 |---|---|
 | [Final report](docs/final-report.md), [tracker](docs/MASTER_IMPLEMENTATION_TRACKER.md) | What was built, tested and left open |
 | [Model evaluation](docs/model-evaluation.md); results of [step 2](docs/results/step2.md), [step 3](docs/results/step3.md) | Experiments, including negative results |
-| [Battery selection](docs/battery-selection.md) | Which battery, why, and a safe test plan |
+| [Battery selection](docs/battery-selection.md), [test protocol](docs/battery-test-protocol.md) | Which battery, why, and a safe test plan |
 | [Limitations and known issues](docs/limitations.md) | Read this before using any number |
 | [Research comparison](docs/research-comparison.md), [research plan](docs/research-plan.md), [search log](docs/research-search-log.md), [183 publications](docs/research/README.md) | Prior art, hypotheses, novelty status |
 | [Architecture and database](docs/architecture.md), [API](docs/api.md), [AI models](docs/ai-models.md), [HALO AI](docs/assistant.md) | How it works |
 | [Battery-C](docs/battery-c-taxonomy.md), [abstention policy](docs/abstention-policy.md), [maths audit](docs/maths-audit.md) | Method |
 | [Data sources](docs/SOURCES.md), [synthetic data](docs/synthetic-data-spec.md), [reproducibility](docs/reproducibility.md) | Data and run rules |
 | [Hardware](docs/hardware.md), [hardware test report](docs/hardware-test-report.md) | Wiring, firmware, calibration. Not physically validated |
-| [Install, back up, roll back](docs/install.md), [production deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [testing](docs/testing-report.md) | Operation |
+| [Install, back up, roll back](docs/install.md), [free hosting](docs/free-hosting.md) or [Render and Neon](docs/render-neon.md), [pages on Vercel](docs/vercel.md), [production deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [testing](docs/testing-report.md) | Operation |
 | [User manual](docs/user-manual.md), [administrator manual](docs/admin-manual.md), [demo script](docs/demo-script.md) | For people using it |
 | [Sample reports](docs/examples/) | Made from dataset recordings and one simulated fault |
 | [Decisions](docs/decisions/) | Research protocols and why the main question was chosen |
@@ -89,4 +89,5 @@ with `SYN-`. The parameters are invented, so the data is for testing code only.
 
 The prepared recordings in `data/processed/isu_ilcc_rpt` come from ISU-ILCC (CC BY 4.0); see its
 [attribution](data/processed/isu_ilcc_rpt/ATTRIBUTION.txt). No licence has been chosen for HEALTHHALO's
-own code yet, so other people have no permission to reuse it.
+own code yet, so other people have no permission to reuse it. See [third-party material](THIRD-PARTY.md) and the
+[options](docs/decisions/0006-licence.md).

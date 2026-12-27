@@ -30,6 +30,20 @@ jobs:
           echo "::notice title=Tests on ${{ matrix.os }}::$(tail -1 result)"
       - run: uv run --no-sync python scripts/check_dependencies.py
 
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: |
+          uv run --no-sync --with mypy==2.5.0 mypy healthhalo --ignore-missing-imports | tee result || failed=1
+          # GitHub shows ten messages per step, so each one carries several errors.
+          grep "error:" result | cut -c1-260 | awk 'NR%10==1{printf "%s::error::",(NR>1?"\n":"")} {printf "%s%%0A",$0} END{print ""}' || true
+          echo "::notice title=Types::$(tail -1 result)"
+          exit ${failed:-0}
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -79,6 +93,7 @@ jobs:
           cat > .env <<EOF
           HEALTHHALO_SECRET_KEY=$KEY
           HEALTHHALO_ADMIN_USER=deploy-check
+          HEALTHHALO_INVITE=invitation-for-checks
           HEALTHHALO_PUBLIC_URL=https://battery.example.org
           HEALTHHALO_MSG91_KEY=stand-in
           HEALTHHALO_MSG91_CODE_TEMPLATE=code
@@ -87,7 +102,8 @@ jobs:
           EOF
           printf 'services:\n  healthhalo:\n    extra_hosts: ["host.docker.internal:host-gateway"]\n' > override.yaml
           docker compose -f deploy/compose.yaml -f override.yaml up -d --wait --wait-timeout 90
-          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 | tee result
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 | tee result ||
+            { grep -v '^ok' result | sed 's/^/::error::/'; exit 1; }
           echo "::notice title=Production journey in the container::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
       - name: Stops cleanly, restarts, and keeps its data
         run: |
@@ -109,8 +125,151 @@ jobs:
           $DC run --rm --no-deps healthhalo sh -c '.venv/bin/python -m healthhalo restore --file $(ls data/app/backups/*.db | tail -1)'
           $DC up -d --wait --wait-timeout 90
           curl -sf http://127.0.0.1:8765/api/health
+      - name: Upgrade a copy of an old database, then use it
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          $DC stop
+          mkdir old && uv run --no-sync python scripts/old_database.py old/healthhalo.db G11C1
+          $DC run --rm --no-deps -v "$PWD/old:/old:ro" healthhalo .venv/bin/python -m healthhalo restore --file /old/healthhalo.db
+          $DC up -d --wait --wait-timeout 90
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --again | tee result ||
+            { grep -v '^ok' result | sed 's/^/::error::/'; exit 1; }
+          echo "::notice title=Upgrade of a version 1 database::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
+      - name: Sign-in by authenticator app, without any SMS provider
+        run: |
+          DC="docker compose -f deploy/compose.yaml -f override.yaml"
+          $DC down   # the volume with the other data stays
+          sed -i '/MSG91/d' .env && echo HEALTHHALO_SIGNIN=app >> .env
+          docker run -d --name app-signin --env-file .env -e HEALTHHALO_MODE=production -p 127.0.0.1:8765:8765 -e PORT=8765 healthhalo
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:8765/api/health; do sleep 1; done'
+          uv run --no-sync python scripts/production_check.py http://127.0.0.1:8765 --app | tee result ||
+            { grep -v '^ok' result | sed 's/^/::error::/'; exit 1; }
+          echo "::notice title=Authenticator journey in the container::$(grep -c '^ok' result) checks passed, $(tail -1 result)"
       - if: always()
         run: docker compose -f deploy/compose.yaml -f override.yaml logs --tail 60
+
+  free-host:   # PostgreSQL, and the limits of Render's free plan: 512 MB, a tenth of a processor, no disk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: healthhalo_test }
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready" --health-interval 2s --health-retries 30
+    env:
+      HEALTHHALO_TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/healthhalo_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: The same account, alert and page tests on PostgreSQL
+        run: |
+          uv run --no-sync python -m pytest -q -rs tests/test_postgres.py tests/test_platform.py tests/test_integration.py tests/test_app_signin.py tests/test_frontend.py | tee result ||
+            { grep -E "^(E  |FAILED|ERROR)" result | head -30 | sed 's/%/%25/g' | awk 'BEGIN{printf "::error::"} {printf "%s%%0A",$0} END{print ""}'; exit 1; }
+          echo "::notice title=Tests on PostgreSQL::$(tail -1 result)"
+      - name: Journey with the free plan's limits, and again after the disk was wiped
+        run: |
+          docker build -q -f deploy/Dockerfile -t healthhalo .
+          pg=${{ job.services.postgres.id }}
+          docker exec $pg createdb -U postgres app
+          # An encrypted connection with a checked certificate, as with Neon.
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout server.key -out server.crt 2>/dev/null
+          chmod 644 server.crt
+          for f in server.key server.crt; do docker cp $f $pg:/tmp/$f; docker exec -u root $pg chown postgres /tmp/$f; done
+          docker exec -u root $pg chmod 600 /tmp/server.key
+          for s in "ssl_cert_file='/tmp/server.crt'" "ssl_key_file='/tmp/server.key'" "ssl=on"; do docker exec $pg psql -qU postgres -c "ALTER SYSTEM SET $s"; done
+          docker exec $pg psql -qU postgres -c "SELECT pg_reload_conf()"
+          cat > free.env <<EOF
+          HEALTHHALO_DATABASE_URL=postgresql://postgres:test@localhost:5432/app?sslmode=require&channel_binding=require
+          SSL_CERT_FILE=/server.crt
+          HEALTHHALO_SECRET_KEY=$(openssl rand -base64 32)
+          HEALTHHALO_SIGNIN=app
+          HEALTHHALO_ADMIN_USER=deploy-check
+          HEALTHHALO_INVITE=invitation-for-checks
+          HEALTHHALO_PUBLIC_URL=https://healthhalo.onrender.example
+          PORT=10000
+          EOF
+          start() {
+            docker rm -f free >/dev/null 2>&1 || true   # a new container: nothing of the old disk is left
+            docker run -d --name free --network host --memory 512m --memory-swap 512m --cpus 0.1 --no-healthcheck -v "$PWD/server.crt:/server.crt:ro" --env-file free.env healthhalo
+            from=$(date +%s); timeout 240 sh -c 'until curl -sf -m 5 http://127.0.0.1:10000/api/health; do sleep 1; done'
+            echo "ready after $(( $(date +%s) - from )) s" | tee -a times
+          }
+          check() { uv run --no-sync python scripts/production_check.py http://127.0.0.1:10000 --app --state state "$@" | tee -a journey; }
+          explain() { sudo docker logs --tail 30 free > log 2>&1; { cat times journey log; docker inspect -f 'oom {{.State.OOMKilled}}' free; } | tail -c 2500 | sed 's/%/%25/g' | awk 'BEGIN{printf "::error::"} {printf "%s%%0A",$0} END{print ""}'; }
+          trap 'code=$?; [ $code = 0 ] || explain; exit $code' EXIT
+          start; check
+          docker exec $pg psql -tU postgres -c "SELECT 'encrypted', bool_and(s.ssl) FROM pg_stat_ssl s JOIN pg_stat_activity a USING (pid) WHERE a.datname = 'app'" | tee encrypted
+          grep -q "t$" encrypted
+          docker stats --no-stream --format '{{.MemUsage}}' free | tee memory
+          start; check --again
+          echo "::notice title=Free plan limits::$(grep -c '^ok' journey) checks passed, $(grep -c '^FAIL' journey) failed, $(tr '\n' ' ' < times), memory $(cat memory)"
+
+  server:   # the real server setup, on both processor types, with a local certificate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Set up the server
+        run: |
+          uv sync --frozen --no-dev
+          sudo git config --global --add safe.directory "$PWD"
+          sudo HH_SITE=localhost HH_ADMIN=deploy-check HH_SKIP_CHECKS=1 bash deploy/server/setup.sh 2>&1 | tee setup.log
+          test "$(sudo stat -c %a .env)" = 600
+      - name: Journey over HTTPS, then restart, restore, update and rollback
+        run: |
+          exec > >(tee journey.log) 2>&1
+          DC="sudo docker compose -p healthhalo --env-file .env -f deploy/compose.yaml -f deploy/server/compose.yaml"
+          $DC cp caddy:/data/caddy/pki/authorities/local/root.crt root.crt && sudo chmod 644 root.crt
+          export SSL_CERT_FILE=$PWD/root.crt HEALTHHALO_CHECK_INVITE=$(sudo hh invite | sed -n 's/HEALTHHALO_INVITE=//p')
+          echo "::add-mask::$HEALTHHALO_CHECK_INVITE"
+          check() { uv run --no-sync python scripts/production_check.py https://localhost --app --state "$RUNNER_TEMP/state" "$@"; }
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          check | tee first
+          saved=$(sudo hh backup | tail -1)
+          sudo docker kill --signal=KILL healthhalo-healthhalo-1; sudo hh watch
+          check --again | tee after-crash
+          sudo docker stop healthhalo-caddy-1; sudo hh watch   # the proxy alone fails
+          sudo hh export && test "$(head -c 15 ~/healthhalo-latest.db)" = "SQLite format 3"
+          sudo hh restore "$saved"; check --again | tee after-restore
+          sudo git -c user.name=ci -c user.email=ci@example.org commit -q --allow-empty -m next
+          sudo HH_SKIP_CHECKS=1 hh deploy "$(sudo git rev-parse HEAD)"; check --again | tee after-update
+          sudo hh rollback; check --again | tee after-rollback
+          test "$(sudo sed -n 's/^HH_TAG=//p' .env)" = "$(sudo git rev-parse HEAD)"
+          test -z "$(sudo ss -ltnH | awk '{print $4}' | grep -E ':8765$' | grep -v '^127.0.0.1')"
+          sudo systemctl is-active healthhalo-backup.timer healthhalo-watch.timer
+          # The pages on another site that forwards /api here, as on Vercel, with a stand-in for Vercel.
+          sudo hh frontend http://localhost:3000 > front
+          export BACKEND_URL=$(sed -n 's/^BACKEND_URL=//p' front) ORIGIN_SECRET=$(sed -n 's/^ORIGIN_SECRET=//p' front)
+          echo "::add-mask::$ORIGIN_SECRET"; rm front
+          node deploy/vercel/build.mjs
+          if grep -rq "$ORIGIN_SECRET" .vercel; then echo "the secret is in the build"; exit 1; fi
+          trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+          NODE_EXTRA_CA_CERTS=$SSL_CERT_FILE node scripts/vercel_local.mjs 3000 & CHUNKED=1 NODE_EXTRA_CA_CERTS=$SSL_CERT_FILE node scripts/vercel_local.mjs 3001 &
+          timeout 20 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 1; done'
+          uv run --no-sync python scripts/production_check.py http://localhost:3000 --app --again --state "$RUNNER_TEMP/state" | tee after-split
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}' http://localhost:3001/api/auth/login)" = 401
+          if command -v google-chrome; then
+            INVITE=$HEALTHHALO_CHECK_INVITE timeout 200 node tests/browser/frontend.mjs http://localhost:3000 split-shots | tee split
+            echo "::notice title=Browser with separate frontend::$(tail -1 split)"
+          fi
+          echo "::notice title=Server on ${{ matrix.os }}::$(cat first after-* | grep -c '^ok') checks passed, $(cat first after-* | grep -c '^FAIL') failed"
+      - if: failure()
+        run: |
+          sudo ss -tanp "( sport = :80 or sport = :443 )" > ports.log 2>&1 || true
+          show() { tail -c 3000 "$1" | sed 's/%/%25/g' | awk -v t="$1" 'BEGIN{printf "::error title=%s::",t} {printf "%s%%0A",$0} END{print ""}'; }
+          sudo docker logs --tail 25 healthhalo-healthhalo-1 > app.log 2>&1 || true
+          sudo docker logs --tail 12 healthhalo-caddy-1 > caddy.log 2>&1 || true
+          for f in ports.log setup.log journey.log app.log caddy.log; do [ -f $f ] && show $f; done
 
   firmware:
     runs-on: ubuntu-latest

@@ -54,7 +54,10 @@ def fetch(out: Path = RAW) -> dict:
 
 
 def _date(name: str) -> tuple[int, int, int]:
-    m, d, y = map(int, re.search(r"_(\d+)_(\d+)_(\d+)\.txt$", name).groups())
+    match = re.search(r"_(\d+)_(\d+)_(\d+)\.txt$", name)
+    if match is None:
+        raise ValueError(f"unexpected log file name: {name}")
+    m, d, y = map(int, match.groups())
     return y, m, d
 
 
@@ -63,7 +66,8 @@ def discharges(path: Path = RAW / "CS2_8.zip") -> tuple[list[tuple[str, float, T
 
     Log files are snapshots of a growing log, so a discharge can appear in several of them.
     """
-    out, seen, dropped = [], set(), Counter()
+    out, seen = [], set()
+    dropped: Counter[str] = Counter()
     archive = zipfile.ZipFile(path)
     for name in sorted((n for n in archive.namelist() if n.endswith(".txt")), key=_date):
         d = pd.read_csv(io.BytesIO(archive.read(name)), sep="\t", usecols=range(15),

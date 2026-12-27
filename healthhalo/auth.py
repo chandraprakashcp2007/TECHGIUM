@@ -1,4 +1,7 @@
-"""Accounts: password, phone, one-time code, session. Two checks are always needed to sign in."""
+"""Accounts: password, one-time code, session. Two checks are always needed to sign in.
+
+The second check is a code by SMS or, when the operator chooses it, from an authenticator app.
+"""
 
 from __future__ import annotations
 
@@ -11,11 +14,14 @@ import secrets
 import threading
 import time
 from collections import defaultdict, deque
+from collections.abc import Mapping
+from typing import Any
 
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error
 from cryptography.fernet import Fernet
 
+from healthhalo import totp
 from healthhalo.db import Database
 from healthhalo.providers import Channel, DeliveryError, Unavailable
 from healthhalo.settings import Settings
@@ -23,6 +29,7 @@ from healthhalo.settings import Settings
 CODE_SECONDS, RESEND_SECONDS, MAX_ATTEMPTS, MAX_CODES_PER_HOUR = 300, 30, 5, 6
 LOCK_AFTER, LOCK_SECONDS = 5, 900
 MAX_CONTACTS, CODES_PER_DAY = 3, 200  # the daily cap limits the bill if somebody abuses sign-up
+APP_TRIES_PER_HOUR, WRONG_APP_CODES_PER_DAY = 20, 20
 SESSION_SECONDS, IDLE_SECONDS = 12 * 3600, 3600
 CONSENT = ("browser", "sms", "call", "email", "voice")
 LANGUAGES = ("en", "ta", "tanglish")
@@ -36,7 +43,7 @@ class AuthError(Exception):
         self.status = status
 
 
-WRONG = "The username, password or phone number is not correct."
+WRONG = "The sign-in details are not correct."
 
 
 def normalise_phone(country: str, phone: str) -> str:
@@ -91,7 +98,8 @@ class Auth:
 
     def _load_key(self) -> bytes:
         if key := self.settings.env.get("HEALTHHALO_SECRET_KEY"):
-            return key.encode()
+            # Hosts generate ordinary base64; the key format wants the web-safe letters.
+            return key.strip().replace("+", "-").replace("/", "_").encode()
         if not self.settings.demo:
             raise RuntimeError("production mode needs HEALTHHALO_SECRET_KEY")
         path = self.settings.data_dir / "secret.key"
@@ -109,46 +117,58 @@ class Auth:
 
     # --- registration and sign-in ----------------------------------------------------------
 
-    def register(self, username: str, password: str, country: str, phone: str) -> dict:
+    def register(
+        self, username: str, password: str, country: str = "", phone: str = "", invite: str = ""
+    ) -> dict:
+        if not hmac.compare_digest(self.settings.invite.encode(), invite.strip().encode()) and (
+            self.settings.invite
+        ):
+            self.db.audit("invitation refused")
+            raise AuthError("The invitation code is not correct.", 403)
         if not re.fullmatch(r"[A-Za-z0-9_.-]{3,32}", username):
             raise AuthError("Use 3 to 32 letters, digits, dots, dashes or underscores.")
         check_password(username, password)
-        number = normalise_phone(country, phone)
-        self.limit.hit(f"phone|{self._mac('phone', number)}", 5, 3600)
+        if self.settings.app_signin:  # no phone number is asked for or stored
+            number, mac = "", self._mac("no phone", username.lower())
+        else:
+            number = normalise_phone(country, phone)
+            mac = self._mac("phone", number)
+            self.limit.hit(f"phone|{mac}", 5, 3600)
         password_hash = self._hasher.hash(password)
         with self.db.transaction():
             # An unverified account must not block the real owner of a name or number.
             self.db.run("DELETE FROM users WHERE verified = 0 AND created_at < ?",
                         time.time() - 3600)  # fmt: skip
             if self.db.one("SELECT 1 FROM users WHERE username = ? OR phone_mac = ?",
-                           username, self._mac("phone", number)):  # fmt: skip
-                raise AuthError("This username or phone number cannot be used.", 409)
+                           username, mac):  # fmt: skip
+                raise AuthError("These details cannot be used for a new account.", 409)
             self.db.run(
                 "INSERT INTO users (username, password_hash, phone_enc, phone_mac, phone_hint,"
                 " role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 username, password_hash, self._fernet.encrypt(number.encode()),
-                self._mac("phone", number), number[-2:], "viewer",
+                mac, number[-2:], "viewer",
                 time.time(),
             )  # fmt: skip
-            user = self.db.one("SELECT * FROM users WHERE username = ?", username)
+            user = self.db.row("SELECT * FROM users WHERE username = ?", username)
             self.db.audit("register", user["id"])
         return self._challenge(user, "login")
 
-    def login(self, username: str, password: str, country: str, phone: str) -> dict:
+    def login(self, username: str, password: str, country: str = "", phone: str = "") -> dict:
         user = self.db.one("SELECT * FROM users WHERE username = ?", username)
         now = time.time()
         locked = bool(user and user["locked_until"] > now)
         try:  # always spend the hashing time, so timing does not reveal whether a name exists
             self._hasher.verify(user["password_hash"] if user else self._decoy, password)
-            good = bool(user)
+            good = user is not None
         except Argon2Error:
             good = False
         try:
             mac = self._mac("phone", normalise_phone(country, phone))
         except AuthError:
             mac = ""
-        good = good and hmac.compare_digest(user["phone_mac"], mac) and not user["disabled"]
-        if locked or not good:
+        if user and not self.settings.app_signin:
+            good = good and hmac.compare_digest(user["phone_mac"], mac)
+        if user is None or locked or not good or user["disabled"]:
             if user and not locked:
                 self._failure(user)
             self.db.audit("login refused", user["id"] if user else None)
@@ -158,7 +178,7 @@ class Auth:
     def _failure(self, user: dict) -> None:
         with self.db.transaction():
             self.db.run("UPDATE users SET failures = failures + 1 WHERE id = ?", user["id"])
-            count = self.db.one("SELECT failures FROM users WHERE id = ?", user["id"])["failures"]
+            count = self.db.row("SELECT failures FROM users WHERE id = ?", user["id"])["failures"]
             if count >= LOCK_AFTER:
                 self.db.run("UPDATE users SET failures = 0, locked_until = ? WHERE id = ?",
                             time.time() + LOCK_SECONDS, user["id"])  # fmt: skip
@@ -168,7 +188,7 @@ class Auth:
 
     def _daily_limit(self, user_id: int, now: float) -> None:
         """Sign-in codes and contact invitations share one limit, because both cost money."""
-        sent = self.db.one(
+        sent = self.db.row(
             "SELECT (SELECT COUNT(*) FROM challenges WHERE sent_at > ?)"
             " + (SELECT COUNT(*) FROM audit WHERE action = 'contact invited' AND at > ?) AS n",
             now - 86400, now - 86400,
@@ -178,7 +198,49 @@ class Auth:
             self.db.audit("daily code limit reached", user_id)
             raise AuthError("No more codes can be sent today. Try again tomorrow.", 429)
 
+    def _app_challenge(self, user: dict) -> dict:
+        """Ask for a code from the authenticator app. A new account receives its secret here."""
+        now, setup = time.time(), None
+        with self.db.transaction():
+            tries = self.db.row("SELECT COUNT(*) AS n FROM challenges WHERE user_id = ?"
+                                " AND sent_at > ?", user["id"], now - 3600)  # fmt: skip
+            wrong = self.db.row("SELECT COUNT(*) AS n FROM audit WHERE user_id = ? AND at > ?"
+                                " AND action = 'code refused'", user["id"], now - 86400)  # fmt: skip
+            if tries["n"] >= APP_TRIES_PER_HOUR or wrong["n"] >= WRONG_APP_CODES_PER_DAY:
+                raise AuthError("Too many attempts. Try again later.", 429)
+            if user["enrol"] or not user["verified"]:
+                secret = totp.new_secret()
+                key = secrets.token_hex(16)
+                setup = {"secret": secret, "link": totp.link(secret, user["username"]),
+                         "recovery_key": "-".join(key[k:k + 8] for k in range(0, 32, 8))}  # fmt: skip
+                self.db.run("UPDATE users SET totp_enc = ?, totp_step = 0, recovery_mac = ?"
+                            " WHERE id = ?", self._fernet.encrypt(secret.encode()),
+                            self._mac("recovery", key), user["id"])  # fmt: skip
+            elif not user["totp_enc"]:  # it was made while sign-in used SMS
+                raise AuthError("This account has no authenticator app. Ask the operator.", 403)
+            self.db.run("UPDATE challenges SET used = 1 WHERE user_id = ?", user["id"])
+            token = secrets.token_urlsafe(32)
+            self.db.run(
+                "INSERT INTO challenges (id_hash, user_id, purpose, code_mac, sent_at, expires_at)"
+                " VALUES (?, ?, 'login', '', ?, ?)",
+                hashlib.sha256(token.encode()).hexdigest(), user["id"], now, now + 2 * CODE_SECONDS,
+            )  # fmt: skip
+        out = {"challenge": token, "expires_in": 2 * CODE_SECONDS, "method": "app"}
+        return out | ({"setup": setup} if setup else {})
+
+    def _app_code(self, user: dict, code: str) -> bool:
+        if not self.settings.app_signin or not user["totp_enc"]:
+            return False
+        secret = self._fernet.decrypt(user["totp_enc"]).decode()
+        step = totp.matching_step(secret, code, time.time(), user["totp_step"])
+        if step is None:
+            return False
+        self.db.run("UPDATE users SET totp_step = ?, enrol = 0 WHERE id = ?", step, user["id"])
+        return True
+
     def _challenge(self, user: dict, purpose: str) -> dict:
+        if self.settings.app_signin:
+            return self._app_challenge(user)
         now = time.time()
         with self.db.transaction():
             recent = self.db.all("SELECT sent_at FROM challenges WHERE user_id = ? AND sent_at > ?",
@@ -225,24 +287,33 @@ class Auth:
             c = self.db.one("SELECT * FROM challenges WHERE id_hash = ? AND purpose = ?",
                             ident, purpose)  # fmt: skip
             alive = c and not c["used"] and c["expires_at"] > time.time()
-            if alive and c["attempts"] < MAX_ATTEMPTS:
+            if c and alive and c["attempts"] < MAX_ATTEMPTS:
                 self.db.run("UPDATE challenges SET attempts = attempts + 1 WHERE id_hash = ?",
                             ident)  # fmt: skip
-                good = hmac.compare_digest(c["code_mac"], self._mac("code", ident, code))
+                user = self.db.row("SELECT * FROM users WHERE id = ?", c["user_id"])
+                if c["code_mac"]:
+                    good = hmac.compare_digest(c["code_mac"], self._mac("code", ident, code))
+                else:
+                    good = self._app_code(user, code)
                 if good:
                     self.db.run("UPDATE challenges SET used = 1 WHERE id_hash = ?", ident)
-                    return self.db.one("SELECT * FROM users WHERE id = ?", c["user_id"])
+                    return user
             user_id = c["user_id"] if c else None
             self.db.audit("code refused", user_id)
         raise wrong
 
+    def _sms_only(self) -> None:
+        if self.settings.app_signin:
+            raise AuthError("This server uses an authenticator app. No code is sent.", 409)
+
     def resend(self, token: str) -> dict:
+        self._sms_only()
         ident = hashlib.sha256(token.encode()).hexdigest()
         c = self.db.one("SELECT * FROM challenges WHERE id_hash = ? AND used = 0", ident)
         if not c:
             raise AuthError("Start again from the sign-in page.", 401)
         return self._challenge(
-            self.db.one("SELECT * FROM users WHERE id = ?", c["user_id"]), c["purpose"]
+            self.db.row("SELECT * FROM users WHERE id = ?", c["user_id"]), c["purpose"]
         )
 
     def verify(self, token: str, code: str) -> tuple[str, dict]:
@@ -264,16 +335,19 @@ class Auth:
         return session, self.public(user) | {"csrf": csrf}
 
     def _first_admin(self, user: dict) -> bool:
-        """Demo: the first verified account. Production: only the name set by the operator."""
+        """Demo: the first verified account. Production: the operator's chosen name, and only
+        when an invitation code kept strangers from registering that name first."""
         if self.db.one("SELECT 1 FROM users WHERE role = 'admin' AND verified = 1"):
             return False
         named = self.settings.env.get("HEALTHHALO_ADMIN_USER", "")
-        return self.settings.demo or (bool(named) and named.lower() == user["username"].lower())
+        chosen = bool(named and self.settings.invite) and named.lower() == user["username"].lower()
+        return self.settings.demo or chosen
 
     # --- recovery ----------------------------------------------------------------------------
 
     def recover(self, username: str, country: str, phone: str) -> dict:
         """The reply is the same whether or not the account exists (except the demo code)."""
+        self._sms_only()
         user = self.db.one("SELECT * FROM users WHERE username = ? AND verified = 1", username)
         mac = self._mac("phone", normalise_phone(country, phone))
         self.db.audit("recovery requested", user["id"] if user else None)
@@ -297,6 +371,34 @@ class Auth:
                         " WHERE id = ?", self._hasher.hash(password), user["id"])  # fmt: skip
             self.db.run("DELETE FROM sessions WHERE user_id = ?", user["id"])
             self.db.audit("password reset", user["id"])
+
+    def reset_with_key(self, username: str, key: str, password: str) -> None:
+        """Without SMS: the recovery key replaces a forgotten password or a lost phone, once."""
+        if not self.settings.app_signin:
+            raise AuthError("This server sends a code by SMS instead.", 409)
+        check_password(username, password)
+        user = self.db.one("SELECT * FROM users WHERE username = ? AND verified = 1", username)
+        mac = self._mac("recovery", key.strip().lower().replace("-", ""))
+        good = hmac.compare_digest((user or {}).get("recovery_mac") or "none", mac)
+        if user is None or not good or user["disabled"]:
+            self.db.audit("recovery refused", user["id"] if user else None)
+            raise AuthError("The username or recovery key is not correct.", 401)
+        with self.db.transaction():
+            self.db.run("UPDATE users SET password_hash = ?, failures = 0, locked_until = 0"
+                        " WHERE id = ?", self._hasher.hash(password), user["id"])  # fmt: skip
+            self.enrol_again(username)
+
+    def enrol_again(self, username: str) -> bool:
+        """The next correct password shows a new app secret. For the operator and for recovery."""
+        with self.db.transaction():
+            user = self.db.one("SELECT * FROM users WHERE username = ? AND verified = 1", username)
+            if user:
+                self.db.run("UPDATE users SET enrol = 1, totp_enc = x'', recovery_mac = ''"
+                            " WHERE id = ?", user["id"])  # fmt: skip
+                self.db.run("DELETE FROM sessions WHERE user_id = ?", user["id"])
+                self.db.run("UPDATE challenges SET used = 1 WHERE user_id = ?", user["id"])
+                self.db.audit("authenticator reset", user["id"])
+        return bool(user)
 
     # --- sessions ----------------------------------------------------------------------------
 
@@ -352,12 +454,12 @@ class Auth:
             if not old and len(self.contacts(user_id)) >= MAX_CONTACTS:
                 raise AuthError(f"At most {MAX_CONTACTS} contacts are possible.", 409)
             self.db.run("DELETE FROM contacts WHERE user_id = ? AND phone_mac = ?", user_id, mac)
-            ident = self.db.run(
+            ident = self.db.insert(
                 "INSERT INTO contacts (user_id, name, phone_enc, phone_mac, phone_hint, language,"
                 " code_mac, code_expires, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 user_id, name, self._fernet.encrypt(number.encode()), mac, number[-2:], language,
                 self._mac("contact", mac, code), now + 2 * CODE_SECONDS, now,
-            ).lastrowid  # fmt: skip
+            )  # fmt: skip
         try:
             receipt = self.send_code(number, code)
         except DeliveryError as e:
@@ -373,7 +475,7 @@ class Auth:
         with self.db.transaction():
             c = self.db.one("SELECT * FROM contacts WHERE id = ? AND user_id = ?", ident, user_id)
             alive = c and c["code_expires"] > time.time() and c["attempts"] < MAX_ATTEMPTS
-            if alive:
+            if c and alive:
                 self.db.run("UPDATE contacts SET attempts = attempts + 1 WHERE id = ?", ident)
                 if hmac.compare_digest(c["code_mac"], self._mac("contact", c["phone_mac"], code)):
                     self.db.run("UPDATE contacts SET confirmed_at = ?, code_expires = 0 WHERE id = ?",
@@ -420,7 +522,7 @@ class Auth:
                 "consent": dict.fromkeys(CONSENT, False) | json.loads(user["consent"]),
                 "created_at": user["created_at"]}  # fmt: skip
 
-    def preferences(self, user_id: int, language: str, consent: dict[str, bool]) -> None:
+    def preferences(self, user_id: int, language: str, consent: Mapping[Any, bool]) -> None:
         self.db.run("UPDATE users SET language = ?, consent = ? WHERE id = ?", language,
                     json.dumps({k: bool(consent.get(k)) for k in CONSENT}), user_id)  # fmt: skip
         self.db.audit("preferences changed", user_id,

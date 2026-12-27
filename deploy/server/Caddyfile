@@ -1,0 +1,5 @@
+# Gets and renews the certificate by itself. Visitors on http:// are sent to https://.
+{$HH_SITE} {
+	encode gzip
+	reverse_proxy healthhalo:8765
+}

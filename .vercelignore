@@ -1,0 +1,8 @@
+*
+!vercel.json
+!deploy
+!deploy/vercel
+!deploy/vercel/build.mjs
+!healthhalo
+!healthhalo/web
+!healthhalo/web/**

@@ -28,6 +28,7 @@ from healthhalo.providers import (
 from healthhalo.serial_link import mock_bench
 from healthhalo.server import create_app
 from healthhalo.settings import Settings
+from tests.conftest import make_db
 
 PHONE, OTHER = "+919876543210", "+919876500000"
 
@@ -78,7 +79,7 @@ def production(tmp_path, **extra):
 @pytest.fixture
 def world(tmp_path):
     clock = SimpleNamespace(now=1000.0)
-    db = Database(tmp_path / "a.db")
+    db = make_db(tmp_path / "a.db")
     phone = Phone()
     auth = Auth(db, production(tmp_path), phone)
     first = auth.register("asha", "a-long-test-phrase", "+91", PHONE[3:])
@@ -161,7 +162,7 @@ def test_providers_are_chosen_from_settings(tmp_path):
 
 
 def test_daily_code_limit_protects_the_bill(tmp_path):
-    db = Database(tmp_path / "a.db")
+    db = make_db(tmp_path / "a.db")
     auth = Auth(db, production(tmp_path, HEALTHHALO_CODES_PER_DAY="2"), Phone())
     for k in range(2):
         auth.register(f"user{k}", "a-long-test-phrase", "+91", f"987654321{k}")
@@ -172,7 +173,7 @@ def test_daily_code_limit_protects_the_bill(tmp_path):
 
 
 def test_contact_invitations_count_towards_the_daily_limit(tmp_path):
-    db = Database(tmp_path / "a.db")
+    db = make_db(tmp_path / "a.db")
     auth = Auth(db, production(tmp_path, HEALTHHALO_CODES_PER_DAY="2"), Phone())
     auth.register("asha", "a-long-test-phrase", "+91", "9876543210")
     user = db.one("SELECT id FROM users")["id"]

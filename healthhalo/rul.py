@@ -98,5 +98,8 @@ def assess(model: RulModel, days, estimates, soh_accepted: bool) -> RulVerdict:
         return RulVerdict(None, None, "The cell is already below 80% of rated capacity.")
     if not model.quantile <= MAX_HALF_WIDTH_DAYS:
         return RulVerdict(None, None, "The interval is wider than 60 days on either side.")
-    value = float(model.predict(history_features(days, estimates)[None])[0])
+    features = history_features(days, estimates)
+    if features is None:
+        return RulVerdict(None, None, "Fewer than three accepted earlier estimates.")
+    value = float(model.predict(features[None])[0])
     return RulVerdict(value, model.quantile, "")

@@ -8,7 +8,7 @@ feature is claimed as a world first, patentable or industry-leading.
 |---|---|---|---|---|
 | Withholding SOH when inputs are bad | [Volvo US 10,365,331](https://patents.google.com/patent/US10365331B2/en) computes SOH only after signals pass criteria | DecisionShield: interval width plus 12 sensor checks | [E04](results/step2.md) | Established |
 | Confidence attached to SOH | [US 8,269,502](https://patents.google.com/patent/US8269502B2/en); [Eatron US 12,092,699](https://patents.google.com/patent/US12092699B1/en) | Evidence grade A–D | Grade did not track accuracy | Established |
-| Conformal SOH intervals | [Liu 2026](https://arxiv.org/abs/2610.41696); [conformal SOH and RUL](https://www.researchgate.net/publication/383565155) | Conformal over cells | E02, E07 | Established |
+| Conformal SOH intervals | [Liu 2026](https://arxiv.org/abs/2610.41696); [conformal SOH and RUL](https://www.researchgate.net/publication/383565155) | Conformal over cells, [weighted by cell like others](https://doi.org/10.1016/j.rineng.2026.114014) | E02, E07 | Established |
 | Correcting current-sensor error before SOH | [US 10,408,880](https://patents.google.com/patent/US10408880B2/en); [sensor-fault estimation](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10537895/) | Not done. The error is shown as a blind spot | E04 | Established by others |
 | SOH with sensor uncertainty and fault detection | [Journal of Energy Storage 2023](https://www.sciencedirect.com/science/article/abs/pii/S2352152X23020649) | Sensor checks beside the estimate | E04 | Established |
 | Uncertainty-aware SOH | [BEM-SOH](https://arxiv.org/abs/2612.17076) | Simple interval that widens with distance | E11 | Established |
@@ -27,9 +27,9 @@ feature is claimed as a world first, patentable or industry-leading.
 | Paper | What it already shows | What is left |
 |---|---|---|
 | [Faisal Prodhan and others, 2026](https://doi.org/10.2139/ssrn.7372428), preprint | Under missing and faulty **capacity** data, ordinary RUL intervals keep their label but lose coverage: 0.90 falls to 0.54. Widening them by the observed corruption repairs it. 31 cells | It needs to **see** the damage. We measure faults in volts, amps and seconds that no check sees, such as a wrong current scale, and whether the system abstains |
-| [Processes 14(21), 3557, 2026](https://doi.org/10.3390/pr14213557) | Battery SOC and SOH intervals lose coverage on other cells, protocols and chemistries | It tests changed batteries, not failed sensors |
+| [Processes 14(21), 3557, 2026](https://doi.org/10.3390/pr14213557) | Battery SOC and SOH intervals lose coverage on other cells, protocols and chemistries. A few labels from the same cell restore it | The paper says that sensor faults were not evaluated |
 
-Both were read as abstracts. **Together they answer part of our original question.** "Intervals can fail
+The first was read as an abstract, the second in parts of the full text. **Together they answer part of our original question.** "Intervals can fail
 silently" is no longer new. What we did not find is a measurement by sensor-fault type for SOH that
 also includes abstention. That is a gap in our search, not proof of a first.
 
@@ -43,7 +43,7 @@ The [literature table](research/README.md) lists 183 further publications by are
 | RUL | Early-life prediction, sequence models | Refuses to show a number with a weak interval | E08: always withheld |
 | Physics-informed learning | Models with physical constraints | Tested a learned residual: no gain | E07 |
 | Uncertainty and conformal intervals | Established, including for SOH and RUL | Applied over whole cells, not single rows | E02, E13 |
-| Distribution shift | Coverage loss shown by others | Three outside cells, all withheld | E09, E12 |
+| Distribution shift | Coverage loss shown by others | Three outside cells, all withheld. One reference test helped on two | E09, E12, E15 |
 | Sensor faults | Detection and correction are established | Share of silent errors by fault type and size | E04, E13, simulated |
 | Selective prediction | An established field | A learned score did not beat a width limit | E07 |
 | Consistency checks | Trend and plausibility checks are common | A coherence audit noticed 1.4% of silent errors | E14, negative |

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from healthhalo.manifest import ROOT
 
@@ -20,10 +21,47 @@ class Settings:
     def __post_init__(self) -> None:
         if self.mode not in ("demo", "production"):
             raise ValueError("HEALTHHALO_MODE must be demo or production")
+        if self.env.get("HEALTHHALO_SIGNIN", "sms") not in ("sms", "app"):
+            raise ValueError("HEALTHHALO_SIGNIN must be sms or app")
+        if self.app_signin and len(self.invite) < 16:
+            raise ValueError("sign-in by app needs HEALTHHALO_INVITE with 16 characters or more")
+        if self.frontend_url:
+            site = urlsplit(self.frontend_url)
+            local = site.scheme == "http" and site.hostname in ("127.0.0.1", "localhost")
+            if not (site.scheme == "https" or local) or not site.netloc or site.path:
+                raise ValueError("HEALTHHALO_FRONTEND_URL must look like https://name.vercel.app")
+            if len(self.origin_secret) < 32:
+                raise ValueError(
+                    "a separate frontend needs HEALTHHALO_ORIGIN_SECRET, 32 characters"
+                )
 
     @property
     def demo(self) -> bool:
         return self.mode == "demo"
+
+    @property
+    def frontend_url(self) -> str:
+        """Another site that serves the pages and forwards /api here. Empty when there is none."""
+        return self.env.get("HEALTHHALO_FRONTEND_URL", "").rstrip("/")
+
+    @property
+    def origin_secret(self) -> str:
+        return self.env.get("HEALTHHALO_ORIGIN_SECRET", "") if self.frontend_url else ""
+
+    @property
+    def database_url(self) -> str:
+        """PostgreSQL address with its password. Never logged or sent anywhere."""
+        return self.env.get("HEALTHHALO_DATABASE_URL", "").strip()
+
+    @property
+    def app_signin(self) -> bool:
+        """The second check is an authenticator app instead of an SMS. Off unless chosen."""
+        return not self.demo and self.env.get("HEALTHHALO_SIGNIN") == "app"
+
+    @property
+    def invite(self) -> str:
+        """Production: a new account needs this code when it is set."""
+        return "" if self.demo else self.env.get("HEALTHHALO_INVITE", "")
 
     @property
     def public_url(self) -> str:

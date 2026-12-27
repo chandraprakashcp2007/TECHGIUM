@@ -107,7 +107,9 @@ def prepare(raw: Path = RAW, out: Path = PROCESSED) -> pd.DataFrame:
     table.to_csv(out / "records.csv", index=False, lineterminator="\n")
     np.savez_compressed(
         out / "telemetry.npz",
-        **{k: np.concatenate([getattr(r.telemetry, k) for r in records]) for k in "tvi"},
+        t=np.concatenate([r.telemetry.t for r in records]),
+        v=np.concatenate([r.telemetry.v for r in records]),
+        i=np.concatenate([r.telemetry.i for r in records]),
     )
     return table
 

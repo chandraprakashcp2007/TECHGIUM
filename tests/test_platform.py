@@ -37,7 +37,7 @@ from healthhalo.server import create_app
 from healthhalo.settings import Settings
 from healthhalo.telemetry import Telemetry
 from healthhalo.voice import BadAudio, Voice, read_wav, write_wav
-from tests.conftest import PERSON, sign_in
+from tests.conftest import PERSON, make_db, sign_in
 
 CELL = {"cell": "G10C1", "rpt": 3}
 STUCK = CELL | {"family": "F03", "level": 5}
@@ -67,7 +67,7 @@ class Outbox:
 
 @pytest.fixture
 def db(tmp_path):
-    d = Database(tmp_path / "a" / "t.db")
+    d = make_db(tmp_path / "a" / "t.db")
     yield d
     d.close()
 
@@ -115,11 +115,10 @@ def test_failed_transaction_leaves_nothing(db):
 # --- accounts -------------------------------------------------------------------------------
 
 
-def test_secrets_are_not_stored_in_plain_text(auth, db):
+def test_secrets_are_not_stored_in_plain_text(auth, db, tmp_path):
     c = auth.register(**PERSON)
     session, _ = auth.verify(c["challenge"], c["demo_code"])
-    db.run("PRAGMA wal_checkpoint(TRUNCATE)")
-    raw = db.path.read_bytes()
+    raw = db.backup(tmp_path / "all.db").read_bytes()
     for secret in (PERSON["password"], PERSON["phone"], c["demo_code"], c["challenge"], session):
         assert secret.encode() not in raw
     assert db.one("SELECT password_hash FROM users")["password_hash"].startswith("$argon2id$")
@@ -258,15 +257,28 @@ def test_production_fails_closed_without_a_provider(service, tmp_path, caplog):
         create_app(service, Settings(mode="production", data_dir=tmp_path / "q"))
 
 
+def test_a_key_made_by_the_host_is_accepted(db, tmp_path):
+    ordinary = "+/+/" + "A" * 39 + "="
+    auth = Auth(db, production(tmp_path, HEALTHHALO_SECRET_KEY=ordinary), Outbox())
+    same = Auth(db, production(tmp_path, HEALTHHALO_SECRET_KEY="-_-_" + "A" * 39 + "="), Outbox())
+    assert same._fernet.decrypt(auth._fernet.encrypt(b"x")) == b"x"
+    assert auth._mac("a") == same._mac("a")
+
+
 def test_production_never_returns_or_logs_the_code(db, tmp_path, caplog):
-    settings, box = production(tmp_path, HEALTHHALO_ADMIN_USER="viewer1"), Outbox()
+    settings, box = (
+        production(tmp_path, HEALTHHALO_ADMIN_USER="viewer1", HEALTHHALO_INVITE="i" * 16),
+        Outbox(),
+    )
     auth = Auth(db, settings, box)
-    reply = auth.register(**PERSON)
+    with pytest.raises(AuthError, match="invitation"):
+        auth.register(**PERSON)
+    reply = auth.register(**PERSON, invite="i" * 16)
     code = re.search(r"\d{6}", box.sent[0][1])[0]
     assert "demo_code" not in reply and code not in json.dumps(reply) and code not in caplog.text
     assert not [a for a in db.all("SELECT * FROM audit") if code in a["detail"]]
     assert auth.verify(reply["challenge"], code)[1]["role"] == "viewer"  # not the named admin
-    reply = auth.register(**OTHER)
+    reply = auth.register(**OTHER, invite="i" * 16)
     code = re.search(r"\d{6}", box.sent[-1][1])[0]
     assert auth.verify(reply["challenge"], code)[1]["role"] == "admin"
 
@@ -983,6 +995,38 @@ def test_backup_and_restore(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         main(["restore", "--file", str(tmp_path / "bad.db")])
     assert (tmp_path / "app" / "healthhalo.db").exists()
+
+
+def test_backup_is_complete_in_one_file_and_restores_from_a_read_only_folder(tmp_path):
+    db = Database(tmp_path / "a.db")
+    db.audit("first")
+    folder = tmp_path / "readonly"
+    new = db.backup(folder / "new.db")
+    assert db.one("PRAGMA journal_mode")["journal_mode"] == "wal"  # the live one is unchanged
+    db.audit("second")
+    # Backups made before this fix still carry the write-ahead mark.
+    old = folder / "old.db"
+    db.close()
+    old.write_bytes((tmp_path / "a.db").read_bytes())
+    assert old.read_bytes()[18:20] == b"\x02\x02" and new.read_bytes()[18:20] == b"\x01\x01"
+    folder.chmod(0o555)
+    try:
+        for source, rows in ((new, 1), (old, 2)):
+            Database.restore(source, tmp_path / f"{rows}.db")
+            copy = Database(tmp_path / f"{rows}.db")
+            assert len(copy.all("SELECT * FROM audit")) == rows
+            copy.close()
+        assert sorted(p.name for p in folder.iterdir()) == ["new.db", "old.db"]
+    finally:
+        folder.chmod(0o755)
+
+
+def test_a_database_in_use_is_not_taken_as_a_backup(tmp_path):
+    db = Database(tmp_path / "live.db")
+    db.audit("not yet merged")
+    with pytest.raises(ValueError, match="in use"):
+        Database.restore(tmp_path / "live.db", tmp_path / "b.db")
+    db.close()
 
 
 def test_errors_are_counted_for_administrators(client):

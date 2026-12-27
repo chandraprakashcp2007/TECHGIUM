@@ -27,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("fetch-external", help="download two external NCM cells (11 MB)")
     sub.add_parser("fetch-calce", help="download one CALCE cell for local evaluation (4.4 MB)")
     sub.add_parser("webhook-urls", help="addresses to enter at the message providers")
+    again = sub.add_parser("reset-authenticator", help="let a user set up the app again")
+    again.add_argument("username")
+    calibration = sub.add_parser("calibrate", help="fit sensor gain and offset from meter readings")
+    calibration.add_argument("--file", type=Path, required=True)
     sub.add_parser("voice-models", help="download the optional local speech models (500 MB)")
     backup = sub.add_parser("backup", help="copy the application database")
     backup.add_argument("--out", type=Path, required=True)
@@ -36,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8765)))
     serve.add_argument("--host", default="127.0.0.1", help="other addresses need production mode")
     args = parser.parse_args(argv)
+    if args.command in ("serve", "backup", "restore"):
+        os.umask(0o077)  # databases, backups, logs and recordings: readable by their owner only
 
     if args.command == "synth":
         try:
@@ -95,18 +101,37 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{calce.fetch()['bytes_transferred'] / 1e6:.1f} MB")
     elif args.command == "webhook-urls":
         from healthhalo.auth import Auth
-        from healthhalo.db import Database
+        from healthhalo.db import connect
         from healthhalo.settings import Settings
 
         settings = Settings.load()
         if not settings.public_url:
             parser.error("set HEALTHHALO_PUBLIC_URL first")
-        db = Database(settings.data_dir / "healthhalo.db")
+        db = connect(settings)
         auth = Auth(db, settings)
         for name in ("msg91", "exotel"):
             print(f"{name}: {settings.public_url}/api/webhooks/{name}?key={auth.webhook_key(name)}")
         print(f"twilio: {settings.public_url}/api/webhooks/twilio (signed by Twilio)")
         db.close()
+    elif args.command == "reset-authenticator":
+        from healthhalo.auth import Auth
+        from healthhalo.db import connect
+        from healthhalo.settings import Settings
+
+        settings = Settings.load()
+        db = connect(settings)
+        known = Auth(db, settings).enrol_again(args.username)
+        db.close()
+        if not known:
+            parser.error("there is no confirmed account with this name")
+        print("The next sign-in with the correct password shows a new key for the app.")
+    elif args.command == "calibrate":
+        from healthhalo.calibrate import report
+
+        try:
+            print(report(args.file))
+        except (ValueError, OSError) as e:
+            parser.error(str(e))
     elif args.command == "voice-models":
         from healthhalo.voice import download
 
@@ -115,19 +140,30 @@ def main(argv: list[str] | None = None) -> int:
         from healthhalo.db import Database
         from healthhalo.settings import Settings
 
+        settings = Settings.load()
+        if settings.database_url:
+            from healthhalo.postgres import Postgres
+
+            try:
+                moved = Postgres(settings.database_url).load(args.file)
+            except (ValueError, OSError, sqlite3.Error) as e:
+                parser.error(str(e))
+            print("Loaded: " + ", ".join(f"{n} {t}" for t, n in moved.items() if n))
+            return 0
         try:
-            kept = Database.restore(args.file, Settings.load().data_dir / "healthhalo.db")
+            kept = Database.restore(args.file, settings.data_dir / "healthhalo.db")
         except (ValueError, OSError, sqlite3.Error) as e:
             parser.error(str(e))
         print(f"Restored. The earlier database is {kept}" if kept else "Restored.")
     elif args.command == "backup":
-        from healthhalo.db import Database
+        from healthhalo.db import connect
         from healthhalo.settings import Settings
 
-        source = Settings.load().data_dir / "healthhalo.db"
-        if not source.exists():
+        settings = Settings.load()
+        source = settings.data_dir / "healthhalo.db"
+        if not settings.database_url and not source.exists():
             parser.error(f"{source} does not exist")
-        db = Database(source)
+        db = connect(settings)
         print(db.backup(args.out))
         db.close()
     else:

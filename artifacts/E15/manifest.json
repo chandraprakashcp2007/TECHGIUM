@@ -1,0 +1,36 @@
+{
+  "run_id": "E15-20261226T053319Z-04c043",
+  "experiment_id": "E15",
+  "created_at": "2026-12-26T05:33:19.897830+00:00",
+  "is_synthetic": false,
+  "seed": 20261226,
+  "config": {
+    "max_half_width": 0.15,
+    "nominal": 0.9
+  },
+  "code": {
+    "version": "0.1.0",
+    "git_commit": "6cc2015e48e5297e08479118f2904e71228a1085",
+    "git_dirty": true
+  },
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-AMD64",
+    "uv_lock_sha256": "7c6e2ea2c423ceefc81019a7584c291dcc3dcd0dd6ec0983223c5951ebbf0ffe"
+  },
+  "inputs": {
+    "cases.csv.gz": "a3b82e25862d6dfa74f564e8f76abd42e7129486ea23588bfa3f25d72847e24f",
+    "telemetry.npz": "3a24213765c977fd474d25334b98200b5b3c6bc5976bab9157f978a60b24165a",
+    "CS2_8.zip": "3abf380169cd4afc46c944dc6496f2784465333e710161701515da3d3033e9ae",
+    "CY25-05_1-3.csv": "e0dd28d0310bbed75b8f341502ed6e5c523b8709686016487f9d264ec5b80426",
+    "CY45-05_1-3.csv": "a91e54d294c2ebc09e2d7c5c6482afdaafef355ae070da9fc54b44ee07aba68e"
+  },
+  "outputs": {
+    "metrics.json": "85312c7fe0b99fddf031c8e5588952712fc5a9c1742b54c4dbaf09830b480911"
+  },
+  "limitations": [
+    "Exploratory: the outside cells had been inspected before.",
+    "Three outside cells from two laboratories.",
+    "Outside labels come from the same discharge as the input."
+  ]
+}

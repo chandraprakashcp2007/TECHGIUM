@@ -1,6 +1,7 @@
 """Synthetic discharges in the publisher's file format. Invented numbers, for testing code only."""
 
 import json
+import os
 from types import SimpleNamespace
 
 import numpy as np
@@ -123,3 +124,37 @@ def client(visitor):
     """Signed in as the first account, which is the administrator in demo mode."""
     sign_in(visitor)
     return visitor
+
+
+# --- the same tests on PostgreSQL -------------------------------------------------------------
+# HEALTHHALO_TEST_DATABASE_URL must name a database that ends in _test: it is emptied for each test.
+
+TEST_DATABASE = os.environ.get("HEALTHHALO_TEST_DATABASE_URL", "")
+
+
+def empty_postgres():
+    from urllib.parse import urlsplit
+
+    from healthhalo.postgres import Postgres
+
+    assert urlsplit(TEST_DATABASE).path.endswith("_test"), "refusing to empty another database"
+    db = Postgres.__new__(Postgres)
+    db._migrate = lambda: None
+    db.__init__(TEST_DATABASE)
+    db._execute("DROP SCHEMA public CASCADE")
+    db._execute("CREATE SCHEMA public")
+    db.close()
+    return Postgres(TEST_DATABASE)
+
+
+def make_db(path):
+    """The storage under test: a SQLite file, or PostgreSQL when the variable is set."""
+    from healthhalo.db import Database
+
+    return empty_postgres() if TEST_DATABASE else Database(path)
+
+
+@pytest.fixture(autouse=True)
+def app_storage(monkeypatch):
+    if TEST_DATABASE:
+        monkeypatch.setattr("healthhalo.api.connect", lambda _settings: empty_postgres())

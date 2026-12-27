@@ -41,6 +41,7 @@ RSC article on Indian two-wheelers (no usable text), GB/T 32960.3-2025 (paid).
 709 OpenAlex records in 14 areas, a keyword search over the 531 with abstracts, and two web searches on
 conformal intervals with sensor faults. Two close papers were found and are described in the
 [comparison](research-comparison.md#two-close-papers-found-in-this-search). Two searches for the official
-text of challenge TG0902122 found nothing.
+text of challenge TG0902122 found nothing. On 2026-12-26 the number was found in TECHgium's public results
+list: it is this project's entry number.
 
 No result means "not found in this search", never "does not exist".

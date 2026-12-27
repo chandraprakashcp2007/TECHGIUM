@@ -41,8 +41,10 @@ say or send it.
 | `coherence` | Prediction Coherence Audit | Built. Weak evidence, see E14 |
 | `batteryc` | Battery-C: 19 simulated faults, 5 severities | Built, pilot version 0.1 |
 | `service`, `insight`, `rootcause` | Assessments, history, evidence, passport | Built |
-| `serial_link`, `live` | Device protocol, reconnection, live checks | Built. No board tested |
-| `db`, `auth`, `providers` | SQLite, accounts, message adapters | Built. Real providers untested |
+| `serial_link`, `live`, `calibrate` | Device protocol, reconnection, live checks | Built. No board tested |
+| `frontend` | Pages served by another site: secret header, visitor address, body length | Built. Tested with a stand-in |
+| `postgres` | The same storage on PostgreSQL, chosen by `HEALTHHALO_DATABASE_URL` | Built, tested on version 18 |
+| `db`, `auth`, `totp`, `providers` | SQLite, accounts, message adapters | Built. Real providers untested |
 | `alerts`, `messages`, `tamil`, `voice` | Alert engine, texts in three languages, speech | Built |
 | `halo`, `textsearch`, `llm`, `assistant_contract` | HALO AI | Built. No language model tested |
 | `api`, `server`, `documents`, `report`, `web` | Routes, reports, dashboard | Built |
@@ -70,11 +72,11 @@ sending again. Serial reading and message sending run on different threads.
 
 ## Database
 
-Schema version 2, in [db.py](../healthhalo/db.py). Later versions add steps and never rewrite old ones.
+Schema version 3, in [db.py](../healthhalo/db.py). Later versions add steps and never rewrite old ones.
 
 | Table | Holds | Private data |
 |---|---|---|
-| `users` | Name, Argon2id password hash, role, language, consent | Phone encrypted; keyed hash for lookup; last two digits |
+| `users` | Name, Argon2id password hash, role, language, consent | Phone encrypted; keyed hash for lookup; last two digits. App secret encrypted; recovery key as keyed hash |
 | `sessions` | Hashed token, CSRF token, times | |
 | `challenges` | Hashed one-time code, purpose, attempts, expiry | |
 | `contacts` | Up to 3 emergency contacts per user, confirmed by code | Phone encrypted; keyed hash; last two digits |
