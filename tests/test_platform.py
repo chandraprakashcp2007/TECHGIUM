@@ -115,7 +115,7 @@ def test_failed_transaction_leaves_nothing(db):
 # --- accounts -------------------------------------------------------------------------------
 
 
-def test_secrets_are_not_stored_in_plain_text(auth, db):
+def test_secrets_are_not_stored_in_plain_text(auth, db, tmp_path):
     c = auth.register(**PERSON)
     session, _ = auth.verify(c["challenge"], c["demo_code"])
     raw = db.backup(tmp_path / "all.db").read_bytes()
