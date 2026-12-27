@@ -80,6 +80,6 @@ addEventListener("hashchange", () => show(false));
 themeButton();
 try {
   const me = await api("/api/auth/me");
-  state.mode = me.mode; state.user = me.user;
+  state.mode = me.mode; state.app = me.signin === "app"; state.invite = me.invite; state.user = me.user;
   if (me.user) { document.body.classList.remove("outside"); $("intro").hidden = true; await enter(); } else await gate(enter);
 } catch (e) { document.body.classList.add("outside"); $("intro").hidden = true; $("panel").replaceChildren(h("p", { class: "banner stop" }, `The server did not respond. ${e.message}`)); }

@@ -2,8 +2,26 @@
 
 Decided 2026-12-25. For the project team and evaluators.
 
-> **The official text of challenge TG0902122 was not found in public sources.** This choice rests on
-> EV practice, open data and safety. Check it against the statement given to the team.
+> **This choice is provisional.** It rests on EV practice, open data and safety. See
+> [what TECHgium asks for](#what-techgium-asks-for).
+
+## What TECHgium asks for
+
+**TG0902122 is not a challenge statement. It is this project's own entry number.** The public list
+"Teams Shortlisted from Presentation Round", linked from the
+[TECHgium portal](https://ltts.techgium.com/) (10th edition), shows it beside the title *Healthhalo -
+Uncertainty-aware battery state of health monitering* [sic]. Read on 2026-12-26.
+
+| Question | Answer from public pages |
+|---|---|
+| Does it require EV traction use? | No public requirement found |
+| Chemistry, module or cell, voltage, capacity? | No public requirement found |
+| Is a single 18650 cell acceptable? | Nothing found against it. **Not confirmed** |
+| What form may a prototype take? | The portal's FAQ allows software, simulation, hardware or a vehicle |
+| What is judged? | Innovation, social impact, technical knowledge, completeness of the prototype |
+
+Challenge texts and rules for the next round are behind the portal's login. The team should check them for
+a battery requirement, and for rules about ownership and publication.
 
 ## Decision
 
@@ -76,6 +94,9 @@ flowchart LR
 
 ## Test plan
 
+The full [test protocol](battery-test-protocol.md) has equipment, safety, uncertainty and a record form. In
+short:
+
 1. A battery laboratory reviews this plan, provides the tester, fire protection and supervision, and
    signs it off. **Stop here without that.**
 2. Inspect the cell: maker, date code, no dents, 3.0–4.2 V at rest. Record its serial label.
@@ -88,7 +109,8 @@ flowchart LR
    [batteries.yaml](../config/batteries.yaml).
 
 Expect a poor first result: the models were trained on cells eight times smaller, and models did not
-transfer to any outside cell so far. New training data will probably be needed.
+transfer to any outside cell so far. One reference test per cell helped on two of three outside cells
+([E15](model-evaluation.md#e15-why-the-models-fail-outside)), so the protocol includes one.
 
 Never puncture, short, overcharge, over-discharge or heat a cell on purpose.
 

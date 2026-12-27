@@ -128,6 +128,12 @@ MIGRATIONS = (
         at REAL NOT NULL
     );
     """,
+    """
+    ALTER TABLE users ADD COLUMN totp_enc BLOB NOT NULL DEFAULT x'';     -- encrypted app secret
+    ALTER TABLE users ADD COLUMN totp_step INTEGER NOT NULL DEFAULT 0;   -- last code used
+    ALTER TABLE users ADD COLUMN recovery_mac TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN enrol INTEGER NOT NULL DEFAULT 0;       -- set up the app again
+    """,
 )
 
 
@@ -172,6 +178,20 @@ class Database:
             row = self._c.execute(sql, args).fetchone()
         return dict(row) if row else None
 
+    def row(self, sql: str, *args) -> dict:
+        """Like one(), for a row that must exist."""
+        found = self.one(sql, *args)
+        if found is None:
+            raise LookupError("an expected database row is missing")
+        return found
+
+    def insert(self, sql: str, *args) -> int:
+        """The new row's number."""
+        number = self.run(sql, *args).lastrowid
+        if number is None:
+            raise LookupError("the database did not store the row")
+        return number
+
     def all(self, sql: str, *args) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._c.execute(sql, args).fetchall()]
@@ -188,6 +208,8 @@ class Database:
             raise FileExistsError(target)
         with self._lock, sqlite3.connect(target) as copy:
             self._c.backup(copy)
+            # The copy would inherit write-ahead logging, and then needs a writable folder to be read.
+            copy.execute("PRAGMA journal_mode=DELETE")
         copy.close()
         return target
 
@@ -197,7 +219,11 @@ class Database:
 
         Stop the server first.
         """
-        with sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True) as c:
+        log = source.with_name(source.name + "-wal")
+        if log.exists() and log.stat().st_size:
+            raise ValueError(f"{source} is in use or was not closed properly; make a backup first")
+        # immutable: also readable from a folder without write permission
+        with sqlite3.connect(f"{source.resolve().as_uri()}?immutable=1", uri=True) as c:
             healthy = c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
             version = c.execute("PRAGMA user_version").fetchone()[0]
         c.close()
@@ -205,8 +231,7 @@ class Database:
             raise ValueError(f"{source} is not a usable HEALTHHALO backup")
         kept = None
         if target.exists():
-            kept = Database(target)  # opening merges any unfinished log into the file
-            kept.close()
+            Database(target).close()  # opening merges any unfinished log into the file
             kept = target.with_name(f"{target.name}.before-restore-{int(time.time())}")
             target.rename(kept)
         target.parent.mkdir(parents=True, exist_ok=True)

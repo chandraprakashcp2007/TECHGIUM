@@ -289,3 +289,43 @@ def test_assistant_abstains_with_the_gate(service):
                 AssistantResponse(text="It is fine.", status="ISSUED")):  # fmt: skip
         with pytest.raises(PolicyViolation):
             render(request, bad)
+
+
+# --- calibration tool and experiment E15 ------------------------------------------------------
+
+
+def test_calibration_recovers_a_known_gain_and_offset(tmp_path, capsys):
+    from healthhalo.cli import main
+
+    rows = ["quantity,reference,sensor,reference_uncertainty"]
+    rows += [f"current_ma,{x * 1.02 - 0.3},{x},0.01" for x in (5, 15, 30, 45)]
+    path = tmp_path / "points.csv"
+    path.write_text("\n".join(rows))
+    main(["calibrate", "--file", str(path)])
+    text = capsys.readouterr().out
+    assert "AMP_GAIN = 1.020000, AMP_OFFSET_MA = -0.3000" in text and "k = 2: 0.020" in text
+    for bad in (rows[:3], [rows[0], *["current_ma,1,1,0"] * 4], [rows[0], "watts,1,1,0"],
+                [rows[0], *rows[1:4], "current_ma,nan,3,0"], ["a,b", "1,2"]):  # fmt: skip
+        path.write_text("\n".join(bad))
+        with pytest.raises(SystemExit):
+            main(["calibrate", "--file", str(path)])
+
+
+def test_reference_tests_are_never_scored():
+    """E15 adapts on the first k tests and predicts only the later ones."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "experiments" / "E15_external_failure" / "run.py"
+    spec = importlib.util.spec_from_file_location("e15", path)
+    e15 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(e15)
+    truth = np.array([1.0, 0.9, 0.8, 0.7])
+    model = type("M", (), {"predict": lambda _, x: (x[:, 0], None)})()
+    shifted, halved = (truth - 0.3)[:, None], (truth / 2)[:, None]
+    for method, x in (("linear_shifted", shifted), ("linear_scaled", halved)):
+        assert e15.adapt(method, model, model, x, truth, 1) == pytest.approx(truth[1:])
+        later = truth.copy()
+        later[1:] = 9  # later truths must not matter
+        assert e15.adapt(method, model, model, x, later, 1) == pytest.approx(truth[1:])
+    assert e15.adapt("last_capacity", model, model, shifted, truth, 2) == pytest.approx([0.9, 0.9])

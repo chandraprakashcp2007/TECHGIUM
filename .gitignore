@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
+.vercel/
 .env.*
 !.env.example
 # data and generated outputs never enter Git; the registry does

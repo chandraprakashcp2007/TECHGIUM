@@ -12,6 +12,9 @@
 | Reconnect after the port disappears | Unit test with a fake serial port | See [testing report](testing-report.md) |
 | Sensor self-test failure and thermometer disagreement | Unit test | Pass |
 | Six software faults and bench limits raise events | Unit tests and browser test on the mock bench | Pass |
+| Checks clear again after each software fault is removed | Unit tests | Pass |
+| Device clock compared with computer clock | Unit test and browser test | Pass |
+| Calibration tool finds a known gain and offset, and refuses bad files | Unit test | Pass |
 | Live fault becomes a labelled alert | Integration test | Pass |
 
 ## To do on real hardware

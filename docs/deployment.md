@@ -2,16 +2,19 @@
 
 For the person who will run HEALTHHALO on a server. Local use is in [install.md](install.md).
 
+**Free hosting with step-by-step setup: [free-hosting.md](free-hosting.md).** The rest of this page is for other
+servers and for SMS.
+
 ## What you need first
 
 | Need | Why | Who |
 |---|---|---|
-| Hosting account with billing | The database needs a disk that survives restarts | Owner |
-| SMS provider account | Nobody can sign in to production without a real code | Owner |
-| DLT registration and approved templates | Required for commercial SMS in India | Owner, as a registered business |
+| A server or hosting account | The database needs a disk that survives restarts | Owner |
+| A way to sign in: an SMS provider, **or** [sign-in by app](#sign-in-without-sms) | Two checks are needed for every sign-in | Owner |
+| With SMS: DLT registration and approved templates | Required for commercial SMS in India | Owner, as a registered business |
 | Privacy notice and advice on India's data-protection law | Phone numbers are personal data | Owner |
 
-**Without an SMS provider, production starts and answers health checks, but nobody can sign in.** Demo
+**With neither, production starts and answers health checks, but nobody can sign in.** Demo
 mode refuses to run on a public address, because it shows codes on screen.
 
 ## Settings
@@ -22,11 +25,28 @@ All settings are listed in [.env.example](../.env.example). The required ones:
 |---|---|
 | `HEALTHHALO_MODE` | `production` |
 | `HEALTHHALO_SECRET_KEY` | Made with the command in `.env.example`. Store a copy outside the server |
-| `HEALTHHALO_ADMIN_USER` | The username that becomes administrator after its phone is confirmed |
+| `HEALTHHALO_ADMIN_USER` | The username that becomes administrator at its first complete sign-in |
+| `HEALTHHALO_INVITE` | A code you invent and give to people who may open an account. **Without it nobody becomes administrator**, because a stranger could take the name first |
 | `HEALTHHALO_PUBLIC_URL` | `https://your-address`. Render sets this by itself |
-| `HEALTHHALO_MSG91_KEY`, `_CODE_TEMPLATE`, `_ALERT_TEMPLATE` | From MSG91 |
+| `HEALTHHALO_MSG91_KEY`, `_CODE_TEMPLATE`, `_ALERT_TEMPLATE` | From MSG91. Not needed for sign-in by app |
 
 Enter secrets only in the hosting service's own settings page or in `.env`. Never commit them.
+
+## Sign-in without SMS
+
+Set `HEALTHHALO_SIGNIN=app` and an invite of at least 16 characters. The owner
+approved this for production on 2026-12-26.
+
+- People sign in with a password and a 6-digit code from an authenticator app on their phone. This is a
+  real second check: the code is made on the phone and nothing is sent.
+- At the first sign-in the page shows a key for the app and a recovery key. The recovery key replaces a
+  forgotten password or a lost phone, once.
+- No phone number is asked for, so SMS and call alerts to that account are not possible. Alerts in the
+  page still work.
+- If somebody loses both, the operator runs `python -m healthhalo reset-authenticator NAME` on the server,
+  after checking who is asking.
+- Accounts made with SMS need the same command once after switching. Accounts made with the app cannot
+  sign in after switching back to SMS.
 
 ## Docker on your own server
 
@@ -43,6 +63,8 @@ container runs as an ordinary user with a read-only file system. The database is
 Run **one** container. Sign-in limits and live sessions are held in one process.
 
 ## Render
+
+**This costs money**, so it was not used. The owner requires hosting without charges.
 
 [render.yaml](../render.yaml) prepares one paid service with a 1 GB disk in Singapore. Free services
 [lose their files](https://render.com/docs/free) and [disks need a paid
@@ -88,7 +110,8 @@ leave it for two minutes. Write down the date and the provider's reference. Unti
 | `GET /api/health` | `{"status": "ok"}` and mode `production` |
 | Open the address with `http://` | Goes to HTTPS (done by the hosting service) |
 | Any data route without signing in | 401 |
-| Create an account | A real code arrives, and no code is on the page |
+| Create an account without the invite | Refused |
+| Create an account | With SMS: a real code arrives and is not on the page. With the app: the app's code works |
 | Pages, HALO AI, one report | Work |
 | Restart the service, sign in again | The account is still there |
 | Log | No codes, phone numbers or keys |
