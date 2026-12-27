@@ -23,3 +23,5 @@ artifacts/*
 artifacts/E04/cases.csv.gz
 !**/.gitkeep
 *.log
+.neon
+node_modules/

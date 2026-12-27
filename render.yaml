@@ -6,7 +6,7 @@ services:
     runtime: docker
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
-    region: singapore
+    region: virginia           # the Neon database is in AWS us-east-1. Far apart, each query takes 250 ms
     plan: free                 # never change this: every other plan costs money
     autoDeployTrigger: "off"   # deploy a chosen commit by hand after its checks have passed
     healthCheckPath: /api/health

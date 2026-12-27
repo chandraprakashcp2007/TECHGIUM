@@ -26,8 +26,10 @@ chosen.
 
 ## Set up
 
-1. **Neon.** Sign up at [neon.com](https://neon.com/) and create a project: region **AWS Singapore**. Open **Connect**,
-   switch **Connection pooling off**, and copy the connection string. It contains a password: paste it only into Render.
+1. **Neon.** The project exists, in **AWS US East (N. Virginia)**. In the [Neon console](https://console.neon.tech/)
+   open it, choose **Connect** and copy the connection string of database `neondb`, with or without pooling. It contains a
+   password: paste it only into Render. The tables are made at the first start; Neon's own `neon_auth` tables are not
+   touched. Another Neon project must be in the same region as Render, see [render.yaml](../render.yaml).
 2. **Render.** In [the dashboard](https://dashboard.render.com/) choose **New → Blueprint**, pick `TECHGIUM` and the tested
    branch. The file [render.yaml](../render.yaml) sets the free plan. Paste the Neon string for `HEALTHHALO_DATABASE_URL`.
    Check that the page shows **Free**, then apply. The first build takes several minutes.
@@ -51,3 +53,10 @@ Never put any of these values in a chat, a file or GitHub.
 | Move away from Render | The same backup file works on the [Oracle server](free-hosting.md) with `hh restore` |
 
 A database that already holds data is never overwritten.
+
+## Neon files in this repository
+
+`neon init` made [neon.ts](../neon.ts), [package.json](../package.json) and `package-lock.json`. HEALTHHALO does not need
+them to run; they are for Neon's own tool. **Do not run `neon deploy`**: `neon.ts` lists services (sign-in, storage,
+realtime) that HEALTHHALO does not use. The passwords are in `.env.local`, which Git and Docker leave out. HEALTHHALO
+reads only `HEALTHHALO_DATABASE_URL`, so a program on your computer cannot reach the public database by accident.
