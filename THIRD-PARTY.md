@@ -20,8 +20,8 @@ title, first author, venue, year and DOI.
 
 | Licence | Packages |
 |---|---|
-| MIT or MIT-0 | annotated-doc, annotated-types, anyio, argon2-cffi, argon2-cffi-bindings, cffi, fastapi, h11, narwhals, pydantic, pydantic-core, PyYAML, typing-inspection |
-| BSD | click, cloudpickle, colorama, idna, joblib, numpy (also 0BSD, MIT, Zlib, CC0), pandas, pycparser, pyserial, python-dateutil, scikit-learn, scipy, starlette, threadpoolctl, uvicorn |
+| MIT or MIT-0 | annotated-doc, annotated-types, anyio, asn1crypto, scramp, argon2-cffi, argon2-cffi-bindings, cffi, fastapi, h11, narwhals, pydantic, pydantic-core, PyYAML, typing-inspection |
+| BSD | click, cloudpickle, colorama, idna, joblib, numpy (also 0BSD, MIT, Zlib, CC0), pandas, pycparser, pyserial, python-dateutil, scikit-learn, scipy, pg8000, starlette, threadpoolctl, uvicorn |
 | Apache-2.0 | cryptography (or BSD), opentelemetry-api, sherpa-onnx (optional), tzdata |
 | PSF-2.0 | typing-extensions |
 

@@ -64,22 +64,7 @@ Run **one** container. Sign-in limits and live sessions are held in one process.
 
 ## Render
 
-**This costs money**, so it was not used. The owner requires hosting without charges.
-
-[render.yaml](../render.yaml) prepares one paid service with a 1 GB disk in Singapore. Free services
-[lose their files](https://render.com/docs/free) and [disks need a paid
-service](https://docs.render.com/disks), so a free plan would delete all accounts at each restart.
-
-1. Sign in to Render, choose **New → Blueprint** and select this repository. Read the price before you
-   accept. Name this first service as your preview.
-2. Enter the secrets it asks for.
-3. Deploy the commit whose checks are green.
-4. Run the checks below on the preview.
-5. Create the production service the same way, with **its own** secret key and disk.
-
-`HEALTHHALO_PROXIES` in the file is an assumption about Render's internal addresses. Check it on the
-preview: use up the sign-in limit from one network, then try from a phone on mobile data. If the phone
-is blocked too, the setting is wrong and all visitors share one limit.
+The free plan with a Neon database is described in [render-neon.md](render-neon.md).
 
 ## SMS and calls
 

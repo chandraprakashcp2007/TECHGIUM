@@ -37,7 +37,7 @@ from healthhalo.server import create_app
 from healthhalo.settings import Settings
 from healthhalo.telemetry import Telemetry
 from healthhalo.voice import BadAudio, Voice, read_wav, write_wav
-from tests.conftest import PERSON, sign_in
+from tests.conftest import PERSON, make_db, sign_in
 
 CELL = {"cell": "G10C1", "rpt": 3}
 STUCK = CELL | {"family": "F03", "level": 5}
@@ -67,7 +67,7 @@ class Outbox:
 
 @pytest.fixture
 def db(tmp_path):
-    d = Database(tmp_path / "a" / "t.db")
+    d = make_db(tmp_path / "a" / "t.db")
     yield d
     d.close()
 

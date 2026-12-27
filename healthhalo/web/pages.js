@@ -337,6 +337,6 @@ export async function admin() {
     const send = (disabled) => act(async () => { await api(`/api/admin/users/${u.id}`, { role: role.value, disabled }); rerender(); }, "Saved");
     return [u.username, role, u.phone_hint ? `Ends in ${u.phone_hint}` : "None", u.disabled ? pill("stop", "Disabled") : !u.verified ? pill("info", "Unverified") : pill("ok", "Active"), h("div", { class: "controls" }, h("button", { type: "button", class: "ghost", onclick: send(!!u.disabled) }, "Save role"), h("button", { type: "button", class: "ghost", onclick: send(!u.disabled) }, u.disabled ? "Enable" : "Disable"))];
   }))), card("c4", "System", facts([["Mode", y.mode], ["Running for", `${Math.round(y.uptime_s / 60)} min`], ["Errors since start", y.errors ? `${y.errors}, last ${when(y.last_error_at)}` : "0"], ["Python", y.python], ["Database version", String(y.database_version)], ...Object.entries(y.channels).map(([k, v]) => [k, v]), ["Language model", y.language_model ?? "None (templates only)"]]),
-    h("button", { type: "button", onclick: act(async () => { const b = await api("/api/admin/backup", {}); toast(`Backup ${b.file} saved`, "ok"); }) }, "Back up database"))),
+    h("button", { type: "button", onclick: act(async () => { const b = await api("/api/admin/backup", {}); toast(`Backup ${b.file} saved. Your browser downloads a copy.`, "ok"); location.assign(`/api/admin/backups/${b.file}`); }) }, "Back up database"))),
     card("c12", "Audit log", table(["Time", "User", "Event", "Detail"], d.audit.map((x) => [when(x.at), x.username ?? "", x.action, x.detail])))];
 }

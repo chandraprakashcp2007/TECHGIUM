@@ -31,6 +31,7 @@ export function table(head, rows, numeric = []) {
 
 
 export const state = { user: null, mode: "demo", status: null, cells: [], families: [], signedOut: () => {}, rerender: () => {} };
+const STARTING = "It may be starting or offline. Try again in a few minutes.";
 export async function request(path, options = {}) {
   const headers = { ...options.headers };
   if (options.method === "POST" && state.user) headers["X-CSRF-Token"] = state.user.csrf;
@@ -38,12 +39,13 @@ export async function request(path, options = {}) {
   if (r.ok) return r;
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && state.user) state.signedOut();
-  if (r.status >= 500 && !data.detail) throw new Error("It may be starting or offline. Try again in a few minutes.");
+  if (r.status >= 500 && !data.detail) throw new Error(STARTING);
   throw new Error(typeof data.detail === "string" ? data.detail : "Some fields are not valid. Check them and try again.");
 }
 export async function api(path, body) {
   const r = await request(path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.headers.get("content-type")?.includes("json")) throw new Error(STARTING); // a host's "waking up" page
   return r.json();
 }
 const rank = { viewer: 0, engineer: 1, admin: 2 };

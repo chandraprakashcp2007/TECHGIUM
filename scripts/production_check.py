@@ -52,7 +52,7 @@ class Client:
         }  # as a browser does
         request = urllib.request.Request(self.base + path, data, h | (headers or {}))
         try:
-            with urllib.request.urlopen(request, timeout=30) as r:
+            with urllib.request.urlopen(request, timeout=90) as r:
                 status, head, text = r.status, r.headers, r.read()
         except urllib.error.HTTPError as e:
             status, head, text = e.code, e.headers, e.read()

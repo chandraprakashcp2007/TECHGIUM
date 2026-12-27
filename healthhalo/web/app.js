@@ -78,8 +78,19 @@ $("menu").onclick = () => { const on = document.body.classList.toggle("menu"); $
 document.addEventListener("hh-replay", () => { document.body.classList.add("outside"); playIntro(() => { document.body.classList.remove("outside"); closeStage(); }); });
 addEventListener("hashchange", () => show(false));
 themeButton();
+// A free host puts the server to sleep. Waking it takes a minute or more, so say so and keep trying.
+async function wake() {
+  const say = setTimeout(() => $("panel").replaceChildren(h("div", { class: "stack", role: "status" }, h("h2", {}, "Waking the server"),
+    h("p", { class: "muted" }, "It sleeps when nobody uses it. This can take one to three minutes. The page continues by itself."))), 2500);
+  for (const end = Date.now() + 240000; ;) {
+    try { const me = await api("/api/auth/me"); clearTimeout(say); return me; } catch (e) {
+      if (Date.now() > end) { clearTimeout(say); throw e; }
+      await new Promise((r) => setTimeout(r, 4000));
+    }
+  }
+}
 try {
-  const me = await api("/api/auth/me");
+  const me = await wake();
   state.mode = me.mode; state.app = me.signin === "app"; state.invite = me.invite; state.user = me.user;
   if (me.user) { document.body.classList.remove("outside"); $("intro").hidden = true; await enter(); } else await gate(enter);
 } catch (e) { document.body.classList.add("outside"); $("intro").hidden = true; $("panel").replaceChildren(h("p", { class: "banner stop" }, `The server did not respond. ${e.message}`)); }

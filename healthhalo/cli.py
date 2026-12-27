@@ -101,13 +101,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{calce.fetch()['bytes_transferred'] / 1e6:.1f} MB")
     elif args.command == "webhook-urls":
         from healthhalo.auth import Auth
-        from healthhalo.db import Database
+        from healthhalo.db import connect
         from healthhalo.settings import Settings
 
         settings = Settings.load()
         if not settings.public_url:
             parser.error("set HEALTHHALO_PUBLIC_URL first")
-        db = Database(settings.data_dir / "healthhalo.db")
+        db = connect(settings)
         auth = Auth(db, settings)
         for name in ("msg91", "exotel"):
             print(f"{name}: {settings.public_url}/api/webhooks/{name}?key={auth.webhook_key(name)}")
@@ -115,11 +115,11 @@ def main(argv: list[str] | None = None) -> int:
         db.close()
     elif args.command == "reset-authenticator":
         from healthhalo.auth import Auth
-        from healthhalo.db import Database
+        from healthhalo.db import connect
         from healthhalo.settings import Settings
 
         settings = Settings.load()
-        db = Database(settings.data_dir / "healthhalo.db")
+        db = connect(settings)
         known = Auth(db, settings).enrol_again(args.username)
         db.close()
         if not known:
@@ -140,19 +140,30 @@ def main(argv: list[str] | None = None) -> int:
         from healthhalo.db import Database
         from healthhalo.settings import Settings
 
+        settings = Settings.load()
+        if settings.database_url:
+            from healthhalo.postgres import Postgres
+
+            try:
+                moved = Postgres(settings.database_url).load(args.file)
+            except (ValueError, OSError, sqlite3.Error) as e:
+                parser.error(str(e))
+            print("Loaded: " + ", ".join(f"{n} {t}" for t, n in moved.items() if n))
+            return 0
         try:
-            kept = Database.restore(args.file, Settings.load().data_dir / "healthhalo.db")
+            kept = Database.restore(args.file, settings.data_dir / "healthhalo.db")
         except (ValueError, OSError, sqlite3.Error) as e:
             parser.error(str(e))
         print(f"Restored. The earlier database is {kept}" if kept else "Restored.")
     elif args.command == "backup":
-        from healthhalo.db import Database
+        from healthhalo.db import connect
         from healthhalo.settings import Settings
 
-        source = Settings.load().data_dir / "healthhalo.db"
-        if not source.exists():
+        settings = Settings.load()
+        source = settings.data_dir / "healthhalo.db"
+        if not settings.database_url and not source.exists():
             parser.error(f"{source} does not exist")
-        db = Database(source)
+        db = connect(settings)
         print(db.backup(args.out))
         db.close()
     else:

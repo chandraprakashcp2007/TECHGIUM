@@ -7,18 +7,19 @@ import json
 import logging
 import platform
 import queue
+import re
 import threading
 import time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from healthhalo import __version__, batteries, batteryc, documents, registry
 from healthhalo.alerts import AlertConfig, Alerts
 from healthhalo.auth import Auth, AuthError
-from healthhalo.db import MIGRATIONS, Database
+from healthhalo.db import MIGRATIONS, Database, connect
 from healthhalo.halo import Halo
 from healthhalo.insight import Insight
 from healthhalo.live import Event
@@ -159,7 +160,7 @@ class Hub:
 
     def __init__(self, service: Service, settings: Settings):
         self.settings, self.service = settings, service
-        self.db = Database(settings.data_dir / "healthhalo.db")
+        self.db = connect(settings)
         self.auth = Auth(self.db, settings)
         self.channels = channels(settings, self.auth.webhook_key)
         self.auth.sms = self.channels["sms"]
@@ -488,7 +489,8 @@ def routes(hub: Hub, auth: Auth, db: Database) -> APIRouter:
             "system": {
                 "mode": hub.settings.mode, "uptime_s": round(time.time() - hub.started),
                 "errors": hub.errors.count, "last_error_at": hub.errors.last,
-                "database_version": len(MIGRATIONS), "python": platform.python_version(),
+                "database_version": len(MIGRATIONS),
+                "database": "PostgreSQL" if hub.settings.database_url else "SQLite", "python": platform.python_version(),
                 "channels": {k: "simulated" if c.simulated else type(c).__name__ for k, c in hub.channels.items()},
                 "voice": hub.voice.available(),
                 "language_model": hub.halo.model.model if hub.halo.model else None,
@@ -510,6 +512,16 @@ def routes(hub: Hub, auth: Auth, db: Database) -> APIRouter:
         path = db.backup(hub.settings.data_dir / "backups" / name)
         db.audit("backup made", me["id"], name)
         return {"file": name, "bytes": path.stat().st_size}
+
+    @r.get("/api/admin/backups/{name}")
+    def download_backup(name: str, request: Request):
+        """Some hosts wipe their disk, so the administrator keeps the copy."""
+        need(request, "admin")
+        path = hub.settings.data_dir / "backups" / name
+        if not re.fullmatch(r"healthhalo-[0-9]{8}-[0-9]{6}\.db", name) or not path.is_file():
+            raise HTTPException(404, "unknown backup")
+        db.audit("backup downloaded", request.state.user["id"], name)
+        return FileResponse(path, filename=name, media_type="application/vnd.sqlite3")
 
     # --- battery intelligence ---------------------------------------------------------------
 

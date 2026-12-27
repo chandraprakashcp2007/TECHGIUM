@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 
 from healthhalo import totp
 from healthhalo.auth import WRONG_APP_CODES_PER_DAY, Auth, AuthError
-from healthhalo.db import Database
 from healthhalo.server import create_app
 from healthhalo.settings import Settings
+from tests.conftest import make_db
 
 INVITE = "an-invitation-for-tests"
 ME = {"username": "asha", "password": "a-long-test-phrase"}
@@ -25,7 +25,7 @@ def settings(tmp_path, **extra):
 
 @pytest.fixture
 def auth(tmp_path):
-    db = Database(tmp_path / "a.db")
+    db = make_db(tmp_path / "a.db")
     yield Auth(db, settings(tmp_path))
     db.close()
 
@@ -138,7 +138,7 @@ def test_unsafe_settings_are_refused(tmp_path):
 
 def test_a_strangers_account_never_becomes_administrator(tmp_path):
     """Without an invitation code, anybody could register the operator's chosen name first."""
-    db = Database(tmp_path / "b.db")
+    db = make_db(tmp_path / "b.db")
     env = settings(tmp_path).env | {"HEALTHHALO_SIGNIN": "sms", "HEALTHHALO_INVITE": ""}
     open_server = Auth(db, Settings(mode="production", data_dir=tmp_path, env=env))
     assert not open_server._first_admin({"username": "asha"})

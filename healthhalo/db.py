@@ -10,6 +10,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from healthhalo.settings import Settings
+
 MIGRATIONS = (
     """
     CREATE TABLE users (
@@ -241,3 +243,12 @@ class Database:
     def close(self) -> None:
         with self._lock:
             self._c.close()
+
+
+def connect(settings: Settings) -> Database:
+    """PostgreSQL when an address is set, else the file in the data folder."""
+    if settings.database_url:
+        from healthhalo.postgres import Postgres
+
+        return Postgres(settings.database_url)
+    return Database(settings.data_dir / "healthhalo.db")

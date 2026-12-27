@@ -10,7 +10,7 @@ For the owner. Terms were read on the providers' own pages on 2026-12-26 and can
 | Google Cloud e2-micro | About $3.65 a month: a public address is [free for one hour a month only](https://cloud.google.com/vpc/network-pricing) | Yes | Yes | Rejected |
 | Hugging Face Docker Space | [Needs a paid plan](https://huggingface.co/docs/hub/spaces-overview) | No | Sleeps | Rejected |
 | Render free service | ₹0 | **No**, [files are lost](https://render.com/docs/free) | Sleeps after 15 minutes | Rejected as it is |
-| Render free service with a [Neon](https://neon.com/pricing) database | ₹0, no card at Neon | Yes, in Neon | Sleeps; about 1 minute to wake | Fallback. HEALTHHALO would first have to be moved from SQLite to PostgreSQL. **Not built** |
+| Render free service with a [Neon](https://neon.com/pricing) database | ₹0, no card | Yes, in Neon | Sleeps; one to three minutes to wake | **Used when there is no Oracle account.** [Guide](render-neon.md) |
 
 ## What stays free
 

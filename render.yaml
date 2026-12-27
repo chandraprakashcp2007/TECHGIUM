@@ -1,4 +1,5 @@
-# Render blueprint. Creating it costs money: a disk needs a paid instance. See docs/install.md.
+# Render blueprint for the FREE plan. Render wipes this service's disk at every restart, so accounts
+# and alerts live in a free Neon PostgreSQL database. Guide: docs/render-neon.md
 services:
   - type: web
     name: healthhalo
@@ -6,19 +7,17 @@ services:
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     region: singapore
-    plan: starter
-    numInstances: 1            # sign-in limits and live sessions are held by one process
+    plan: free                 # never change this: every other plan costs money
     autoDeployTrigger: "off"   # deploy a chosen commit by hand after its checks have passed
     healthCheckPath: /api/health
-    disk: { name: app-data, mountPath: /app/data/app, sizeGB: 1 }
     envVars:
       - { key: HEALTHHALO_MODE, value: production }
       - { key: HEALTHHALO_LOG_STDOUT, value: "1" }
-      - { key: HEALTHHALO_PROXIES, value: 10.0.0.0/8 }   # verify on the preview, see docs/install.md
-      - { key: HEALTHHALO_SECRET_KEY, sync: false }
-      - { key: HEALTHHALO_ADMIN_USER, sync: false }
-      - { key: HEALTHHALO_INVITE, sync: false }          # 16 or more characters
-      - { key: HEALTHHALO_SIGNIN, value: sms }           # "app" only after the owner approves it
-      - { key: HEALTHHALO_MSG91_KEY, sync: false }
-      - { key: HEALTHHALO_MSG91_CODE_TEMPLATE, sync: false }
-      - { key: HEALTHHALO_MSG91_ALERT_TEMPLATE, sync: false }
+      - { key: HEALTHHALO_PROXIES, value: 10.0.0.0/8 }
+      - { key: HEALTHHALO_SIGNIN, value: app }               # authenticator app, no SMS provider needed
+      - { key: HEALTHHALO_ADMIN_USER, value: owner }
+      - { key: HEALTHHALO_FRONTEND_URL, value: "https://healthhalo-alpha.vercel.app" }
+      - { key: HEALTHHALO_SECRET_KEY, generateValue: true }  # keep a copy: accounts depend on it
+      - { key: HEALTHHALO_INVITE, generateValue: true }      # needed to open an account
+      - { key: HEALTHHALO_ORIGIN_SECRET, generateValue: true }  # copy to ORIGIN_SECRET in Vercel
+      - { key: HEALTHHALO_DATABASE_URL, sync: false }        # from Neon, asked for at the start

@@ -43,6 +43,7 @@ say or send it.
 | `service`, `insight`, `rootcause` | Assessments, history, evidence, passport | Built |
 | `serial_link`, `live`, `calibrate` | Device protocol, reconnection, live checks | Built. No board tested |
 | `frontend` | Pages served by another site: secret header, visitor address, body length | Built. Tested with a stand-in |
+| `postgres` | The same storage on PostgreSQL, chosen by `HEALTHHALO_DATABASE_URL` | Built, tested on version 18 |
 | `db`, `auth`, `totp`, `providers` | SQLite, accounts, message adapters | Built. Real providers untested |
 | `alerts`, `messages`, `tamil`, `voice` | Alert engine, texts in three languages, speech | Built |
 | `halo`, `textsearch`, `llm`, `assistant_contract` | HALO AI | Built. No language model tested |

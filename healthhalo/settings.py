@@ -49,6 +49,11 @@ class Settings:
         return self.env.get("HEALTHHALO_ORIGIN_SECRET", "") if self.frontend_url else ""
 
     @property
+    def database_url(self) -> str:
+        """PostgreSQL address with its password. Never logged or sent anywhere."""
+        return self.env.get("HEALTHHALO_DATABASE_URL", "").strip()
+
+    @property
     def app_signin(self) -> bool:
         """The second check is an authenticator app instead of an SMS. Off unless chosen."""
         return not self.demo and self.env.get("HEALTHHALO_SIGNIN") == "app"
