@@ -46,6 +46,17 @@ EOF
   umask 022
 fi
 
+# The proxy needs both web ports. Another program may hold one for a moment while a server starts.
+if [ -z "$(docker ps -q --filter name=healthhalo-caddy)" ]; then
+  busy() { ss -Hltnp "( sport = :80 or sport = :443 )"; }
+  for _ in $(seq 30); do [ -z "$(busy)" ] && break; sleep 2; done
+  if [ -n "$(busy)" ]; then
+    echo "Port 80 or 443 is used by another program. Stop it, then run this again:"
+    busy
+    exit 1
+  fi
+fi
+
 ln -sf "$app/deploy/server/hh" /usr/local/bin/hh
 install -d -m 700 /var/backups/healthhalo
 for unit in backup watch; do

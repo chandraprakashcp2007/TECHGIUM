@@ -207,10 +207,11 @@ jobs:
           echo "::notice title=Server on ${{ matrix.os }}::$(cat first after-* | grep -c '^ok') checks passed, $(cat first after-* | grep -c '^FAIL') failed"
       - if: failure()
         run: |
+          sudo ss -tanp "( sport = :80 or sport = :443 )" > ports.log 2>&1 || true
           show() { tail -c 3000 "$1" | sed 's/%/%25/g' | awk -v t="$1" 'BEGIN{printf "::error title=%s::",t} {printf "%s%%0A",$0} END{print ""}'; }
           sudo docker logs --tail 25 healthhalo-healthhalo-1 > app.log 2>&1 || true
           sudo docker logs --tail 12 healthhalo-caddy-1 > caddy.log 2>&1 || true
-          for f in setup.log journey.log app.log caddy.log; do [ -f $f ] && show $f; done
+          for f in ports.log setup.log journey.log app.log caddy.log; do [ -f $f ] && show $f; done
 
   firmware:
     runs-on: ubuntu-latest
