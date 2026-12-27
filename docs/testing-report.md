@@ -6,7 +6,7 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 
 | Test | Result |
 |---|---|
-| Automated tests | **279 of 279 pass** |
+| Automated tests | 279 of 279 passed on 2026-12-26. Since then Windows blocks one scikit-learn file here, so the full set runs in CI |
 | Same tests in a fresh clone with a fresh install | 276 pass, 3 skipped (speech models are not in the repository) |
 | Production journeys, on this computer | 18 of 18 checks each: stand-in SMS provider, sign-in by app, and a version 1 database after its upgrade |
 | App sign-in in a browser, wide and phone size | 11 of 11 checks |
@@ -21,7 +21,8 @@ Date: 2026-12-26. Windows 11, Python 3.13, Edge. All tests were written and run 
 | Docker image in CI | Built; no secrets inside; refuses to start without a key; full journey; restart keeps data; recovers from a kill; restores a backup; upgrades an old database; sign-in by app |
 | Local deployment smoke test, demo and production mode, step 3 | 8 of 8 each |
 | Known vulnerabilities in 43 packages and three.js | None listed in OSV |
-| Real Neon database (PostgreSQL 18), on a temporary branch | Pass: 8 storage tests, 2 sign-in tests, 1 contact and alert test, first start beside Neon's own tables, pooled and direct address |
+| Real Neon database (PostgreSQL 18), on a temporary branch | Pass: 5 storage tests, 2 sign-in tests, 1 contact and alert test, first start beside Neon's own tables, pooled and direct address |
+| Visitor sign-up in a browser: no invitation, DEMO OTP, recovery key | 18 of 18 |
 | Experiment E15 run twice | Byte-identical |
 | Type check of the Python code (mypy) | No issues in 46 files. 68 errors were fixed at their cause. Runs in CI only, because this computer blocks the tool |
 | Server setup in CI, on x86 and on Arm | 108 of 108 checks each: HTTPS journey, killed program, stopped proxy, restore, update, rollback, pages on another site |

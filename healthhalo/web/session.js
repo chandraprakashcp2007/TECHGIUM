@@ -38,9 +38,9 @@ export async function playIntro(after) {
 // --- forms ----------------------------------------------------------------------------------
 export const COUNTRIES = [["+91", "India"], ["+65", "Singapore"], ["+971", "UAE"], ["+44", "United Kingdom"], ["+1", "United States, Canada"], ["+94", "Sri Lanka"], ["+60", "Malaysia"]];
 const field = (label, attrs, hint) => h("label", { class: "field" }, label, h("input", { required: "", ...attrs }), hint ? h("small", {}, hint) : null);
-const phoneFields = () => h("div", { class: "phone" },
+const phoneFields = (optional) => h("div", { class: "phone" },
   h("label", { class: "field" }, "Country code", h("select", { name: "country", autocomplete: "tel-country-code" }, COUNTRIES.map(([c, n]) => h("option", { value: c }, `${c} ${n}`)))),
-  field("Phone number", { name: "phone", inputmode: "numeric", autocomplete: "tel-national", maxlength: "15" }));
+  field("Phone number", { name: "phone", inputmode: "numeric", autocomplete: "tel-national", maxlength: "15", required: optional ? null : "" }, optional ? "Leave empty if your account uses an authenticator app" : null));
 
 function form(title, lead, fields, action, send, links) {
   const error = h("p", { class: "banner stop", role: "alert", hidden: "" });
@@ -57,23 +57,29 @@ function form(title, lead, fields, action, send, links) {
 let entered;
 const login = () => form("Sign in", null, [
   field("Username", { name: "username", autocomplete: "username", maxlength: "32" }),
-  field("Password", { name: "password", type: "password", autocomplete: "current-password" }), state.app ? null : phoneFields()].filter(Boolean),
-  state.app ? "Continue" : "Send code", async (d) => code(await api("/api/auth/login", d), "Sign in"),
+  field("Password", { name: "password", type: "password", autocomplete: "current-password" }), state.app ? null : phoneFields(state.mode !== "demo")].filter(Boolean),
+  state.app || state.demoOtp ? "Continue" : "Send code", async (d) => code(await api("/api/auth/login", d), "Sign in"),
   [["Create an account", register], ["Forgot password", recover]]);
 const register = () => form("Create an account", null, [
   field("Username", { name: "username", autocomplete: "username", maxlength: "32" }, "3 to 32 letters, numbers, dots or dashes"),
   field("Password", { name: "password", type: "password", autocomplete: "new-password", minlength: "10" }, "At least 10 characters"), state.app ? null : phoneFields(),
-  state.invite ? field("Invitation code", { name: "invite", autocomplete: "off", maxlength: "200" }, "From the person who runs this server") : null].filter(Boolean),
+  state.invite ? field("Invitation code (optional)", { name: "invite", autocomplete: "off", maxlength: "200", required: null }, "Leave empty if you have none") : null].filter(Boolean),
   "Create account", async (d) => code(await api("/api/auth/register", d), "Verify"), [["I have an account", login]]);
-const recover = () => state.app ? recoverWithKey() : form("Reset password", "We send a code to the phone number on the account.", [
+const recover = () => state.app || state.demoOtp ? recoverWithKey() : form("Reset password", "We send a code to the phone number on the account.", [
   field("Username", { name: "username", autocomplete: "username" }), phoneFields()],
-  "Send code", async (d) => code(await api("/api/auth/recover", d), "Reset", true), [["Back to sign in", login]]);
+  "Send code", async (d) => code(await api("/api/auth/recover", d), "Reset", true), [["I have a recovery key", recoverWithKey], ["Back to sign in", login]]);
 
-const recoverWithKey = () => form("Recover your account", "Use the recovery key you saved when you set up the app. It works once.", [
+const recoverWithKey = () => form("Recover your account", "Use the recovery key you saved when you opened the account or set up the app. It works once.", [
   field("Username", { name: "username", autocomplete: "username" }),
   field("Recovery key", { name: "recovery_key", autocomplete: "off", spellcheck: "false" }),
   field("New password", { name: "password", type: "password", autocomplete: "new-password", minlength: "10" }, "At least 10 characters")],
-  "Reset", async (d) => { await api("/api/auth/recovery-key", d); login(); }, [["Back to sign in", login]]);
+  "Reset", async (d) => { const r = await api("/api/auth/recovery-key", d); if (r.recovery_key) saveKey(r.recovery_key, login); else login(); }, [["Back to sign in", login]]);
+
+// The key is shown once. The person confirms before the page moves on.
+function saveKey(key, next) {
+  form("Save your recovery key", "It resets a forgotten password. It works once and is shown only now.", [
+    h("div", { class: "demo" }, h("output", { id: "recovery-key" }, key))], "I have saved it", async () => next(), []);
+}
 
 function appCode(sent) {
   const s = sent.setup;
@@ -92,19 +98,19 @@ function code(sent, action, reset = false) {
   let challenge = sent.challenge;
   const demo = h("div", { class: "demo" });
   const show = (x) => demo.replaceChildren(...(x.demo_code
-    ? [h("b", {}, "DEMO code: "), h("output", { id: "demo-code" }, x.demo_code), h("p", {}, "No SMS was sent. Demo mode shows the code here, on this computer only.")]
+    ? [h("b", {}, "DEMO OTP: "), h("output", { id: "demo-code" }, x.demo_code), h("p", {}, "For demonstration only. No SMS was sent, and this does not prove that the number is yours. It works once, for 5 minutes.")]
     : state.mode === "demo" ? [h("p", {}, "If the details match an account, a DEMO code is shown here. None matched.")] : []));
   show(sent);
   const again = h("button", { type: "button", class: "text" }, "Send a new code");
   const wait = (seconds) => { again.disabled = true; const end = Date.now() + seconds * 1000;
     const timer = setInterval(() => { const left = Math.ceil((end - Date.now()) / 1000); again.textContent = left > 0 ? `Send a new code in ${left} s` : "Send a new code"; if (left <= 0) { again.disabled = false; clearInterval(timer); } }, 500); };
-  const el = form("Enter the code", state.mode === "demo" ? null : `Sent to the number ending in ${sent.phone_hint}.`, [demo,
+  const el = form("Enter the code", state.mode === "demo" || state.demoOtp ? null : `Sent to the number ending in ${sent.phone_hint}.`, [demo,
     field("6-digit code", { name: "code", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]{6}", maxlength: "6", class: "otp" }),
     reset ? field("New password", { name: "password", type: "password", autocomplete: "new-password", minlength: "10" }, "At least 10 characters") : null].filter(Boolean),
     action, async (d) => {
       if (reset) { await api("/api/auth/reset", { challenge, ...d }); login(); return; }
       state.user = await api("/api/auth/verify", { challenge, code: d.code });
-      entered();
+      if (state.user.recovery_key) { saveKey(state.user.recovery_key, entered); delete state.user.recovery_key; } else entered();
     }, [["Back to sign in", login]]);
   el.querySelector(".links").prepend(again);
   wait(sent.resend_in ?? 30);
@@ -114,7 +120,8 @@ function code(sent, action, reset = false) {
 export async function gate(onEnter) {
   entered = () => { document.body.classList.remove("outside", "filming"); closeStage(); onEnter(); };
   document.body.classList.add("outside");
-  $("demo-note").hidden = state.mode !== "demo";
+  $("demo-note").hidden = state.mode !== "demo" && !state.demoOtp;
+  if (state.demoOtp) $("demo-note").textContent = "Demo sign-in. Codes are shown on the page; no SMS is sent.";
   login();
   $("replay").onclick = () => playIntro(() => $("panel").querySelector("input")?.focus());
   const skip = new URLSearchParams(location.search).has("nointro") || sessionStorage.getItem("hh-intro");

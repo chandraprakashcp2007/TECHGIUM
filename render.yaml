@@ -14,10 +14,10 @@ services:
       - { key: HEALTHHALO_MODE, value: production }
       - { key: HEALTHHALO_LOG_STDOUT, value: "1" }
       - { key: HEALTHHALO_PROXIES, value: 10.0.0.0/8 }
-      - { key: HEALTHHALO_SIGNIN, value: app }               # authenticator app, no SMS provider needed
+      - { key: HEALTHHALO_DEMO_OTP, value: "1" }             # shows the sign-in code on the page. A demo, not SMS
       - { key: HEALTHHALO_ADMIN_USER, value: owner }
       - { key: HEALTHHALO_FRONTEND_URL, value: "https://healthhalo-alpha.vercel.app" }
       - { key: HEALTHHALO_SECRET_KEY, generateValue: true }  # keep a copy: accounts depend on it
-      - { key: HEALTHHALO_INVITE, generateValue: true }      # needed to open an account
+      - { key: HEALTHHALO_INVITE, generateValue: true }      # needed only for the administrator's name
       - { key: HEALTHHALO_ORIGIN_SECRET, generateValue: true }  # copy to ORIGIN_SECRET in Vercel
       - { key: HEALTHHALO_DATABASE_URL, sync: false }        # from Neon, asked for at the start

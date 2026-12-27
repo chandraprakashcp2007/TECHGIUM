@@ -91,6 +91,6 @@ async function wake() {
 }
 try {
   const me = await wake();
-  state.mode = me.mode; state.app = me.signin === "app"; state.invite = me.invite; state.user = me.user;
+  state.mode = me.mode; state.app = me.signin === "app"; state.invite = me.invite; state.demoOtp = me.demo_otp; state.user = me.user;
   if (me.user) { document.body.classList.remove("outside"); $("intro").hidden = true; await enter(); } else await gate(enter);
 } catch (e) { document.body.classList.add("outside"); $("intro").hidden = true; $("panel").replaceChildren(h("p", { class: "banner stop" }, `The server did not respond. ${e.message}`)); }

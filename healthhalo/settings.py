@@ -23,6 +23,8 @@ class Settings:
             raise ValueError("HEALTHHALO_MODE must be demo or production")
         if self.env.get("HEALTHHALO_SIGNIN", "sms") not in ("sms", "app"):
             raise ValueError("HEALTHHALO_SIGNIN must be sms or app")
+        if self.env.get("HEALTHHALO_DEMO_OTP", "0") not in ("0", "1", ""):
+            raise ValueError("HEALTHHALO_DEMO_OTP must be 1 or 0")
         if self.app_signin and len(self.invite) < 16:
             raise ValueError("sign-in by app needs HEALTHHALO_INVITE with 16 characters or more")
         if self.frontend_url:
@@ -55,12 +57,17 @@ class Settings:
 
     @property
     def app_signin(self) -> bool:
-        """The second check is an authenticator app instead of an SMS. Off unless chosen."""
-        return not self.demo and self.env.get("HEALTHHALO_SIGNIN") == "app"
+        """Every account must use an authenticator app. Off unless chosen; demo codes switch it off."""
+        return not self.demo and not self.demo_otp and self.env.get("HEALTHHALO_SIGNIN") == "app"
+
+    @property
+    def demo_otp(self) -> bool:
+        """Production without SMS: show the sign-in code on the page. It proves nothing about a phone."""
+        return not self.demo and self.env.get("HEALTHHALO_DEMO_OTP") == "1"
 
     @property
     def invite(self) -> str:
-        """Production: a new account needs this code when it is set."""
+        """Optional for a new account. The administrator's name cannot be taken without it."""
         return "" if self.demo else self.env.get("HEALTHHALO_INVITE", "")
 
     @property

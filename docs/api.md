@@ -10,10 +10,11 @@ Unknown fields are refused. Interactive API pages are switched off.
 | Route | Purpose | Role |
 |---|---|---|
 | `GET /api/health` | Status, version, mode | Open |
-| `POST /api/auth/register`, `login` | `username, password, country, phone` → challenge. Production: `invite` when one is set. With sign-in by app: no phone, and `setup` at the first sign-in | Open |
+| `POST /api/auth/register`, `login` | `username, password, country, phone` → challenge. `invite` is optional. With `HEALTHHALO_DEMO_OTP=1` the reply holds `demo_code`. With sign-in by app: no phone, and `setup` at the first sign-in | Open |
 | `POST /api/auth/verify` | `challenge, code` → session cookie | Open |
 | `POST /api/auth/resend`, `recover`, `reset` | New code; password recovery | Open |
-| `POST /api/auth/recovery-key` | `username, recovery_key, password`. Only with sign-in by app | Open |
+| `POST /api/auth/recovery-key` | `username, recovery_key, password` → the next key | Open |
+| `POST /api/profile/app`, `/api/profile/app/confirm` | `password` → app secret; `code` → app is on, new recovery key | Any |
 | `GET /api/auth/me` | Current user, mode, sign-in method | Open |
 | `POST /api/auth/logout` | `everywhere` ends all sessions | Any |
 | `POST /api/profile` | Language and consent | Any |

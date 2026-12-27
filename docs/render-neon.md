@@ -36,11 +36,25 @@ chosen.
 3. **Secret for Vercel.** In Render open the service → **Environment**, show `HEALTHHALO_ORIGIN_SECRET` and copy it. In
    Vercel open **healthhalo → Settings → Environment Variables** and save it as `ORIGIN_SECRET`. Set `BACKEND_URL` to the
    Render address, for example `https://healthhalo.onrender.com`. Then redeploy the newest deployment.
-4. **First account.** In Render's **Environment** show `HEALTHHALO_INVITE`. On the site choose **Create an account**, name
-   `owner`, and that code. Add the shown key to an authenticator app and **save the recovery key**.
+4. **Your administrator account.** In Render's **Environment** show `HEALTHHALO_INVITE`. On the site choose **Create an
+   account**, name `owner`, and that code. Enter the DEMO OTP and **save the recovery key**. Then open **Profile → Set up
+   an authenticator app**. Only then does `owner` become administrator.
 5. Keep a private copy of `HEALTHHALO_SECRET_KEY`. Without it nobody can sign in, even with a backup.
 
 Never put any of these values in a chat, a file or GitHub.
+
+## Sign-up on this site is a demonstration
+
+`HEALTHHALO_DEMO_OTP=1` shows the six-digit code on the page. Visitors need no invitation and no app.
+
+| It does | It does not |
+|---|---|
+| Make a new random code for each request; 5 minutes, one use, 5 tries, 30 seconds between codes, 6 an hour | Send an SMS or prove that a number belongs to the visitor |
+| Mark the phone as "not verified" and never send alerts to it | Protect an account beyond its password |
+| Let the recovery key reset a password | Reset a password with a name and a phone number, because anybody could do that |
+
+Tell visitors not to enter real or private data. Set the variable to `0` when a real SMS provider is set up; with a
+provider in place the switch is ignored anyway. Without both, sign-up answers with a clear error.
 
 ## Look after it
 

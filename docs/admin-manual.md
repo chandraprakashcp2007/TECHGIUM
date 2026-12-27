@@ -20,7 +20,8 @@ it is the name in `HEALTHHALO_ADMIN_USER`, and only when `HEALTHHALO_INVITE` is 
 
 ## Accounts on a server
 
-- Give `HEALTHHALO_INVITE` only to people who may open an account. Change it if it leaks.
+- Anybody may open an ordinary account (viewer). `HEALTHHALO_INVITE` is needed for the administrator's name. Change it
+  if it leaks. Disable accounts you do not want in **Admin**.
 - With sign-in by app, help somebody who lost both phone and recovery key: check who they are, then run
   `python -m healthhalo reset-authenticator NAME` on the server. Their next correct password shows a new key.
 

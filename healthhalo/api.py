@@ -81,6 +81,14 @@ class Code(Body):
     code: str = Field(pattern=r"^[0-9]{6}$")
 
 
+class AppCode(Body):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class Password(Body):
+    password: str = Field(max_length=256)
+
+
 class Resend(Body):
     challenge: str = Field(max_length=100)
 
@@ -380,13 +388,24 @@ def routes(hub: Hub, auth: Auth, db: Database) -> APIRouter:
     @r.post("/api/auth/recovery-key")
     def recovery_key(body: RecoveryKey, request: Request):
         slow_down(request, "recovery-key", 6, 600)
-        auth.reset_with_key(body.username, body.recovery_key, body.password)
-        return {"ok": True}
+        key = auth.reset_with_key(body.username, body.recovery_key, body.password)
+        return {"ok": True} | ({"recovery_key": key} if key else {})
+
+    @r.post("/api/profile/app")
+    def start_app(body: Password, request: Request):
+        slow_down(request, "start-app")
+        return auth.start_app(request.state.user, body.password)
+
+    @r.post("/api/profile/app/confirm")
+    def finish_app(body: AppCode, request: Request):
+        slow_down(request, "finish-app")
+        return auth.finish_app(request.state.user, body.code)
 
     @r.get("/api/auth/me")
     def me(request: Request):
         user = request.state.user
         out: dict = {"mode": hub.settings.mode, "user": None, "invite": bool(hub.settings.invite),
+               "demo_otp": auth.shows_codes and not hub.settings.demo,
                "signin": "app" if hub.settings.app_signin else "sms"}  # fmt: skip
         if user:
             out["user"] = auth.public(user) | {"csrf": user["csrf"]}

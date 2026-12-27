@@ -136,6 +136,12 @@ MIGRATIONS = (
     ALTER TABLE users ADD COLUMN recovery_mac TEXT NOT NULL DEFAULT '';
     ALTER TABLE users ADD COLUMN enrol INTEGER NOT NULL DEFAULT 0;       -- set up the app again
     """,
+    """
+    ALTER TABLE users ADD COLUMN phone_proof TEXT NOT NULL DEFAULT '';   -- sms, demo, earlier or empty
+    ALTER TABLE users ADD COLUMN invited INTEGER NOT NULL DEFAULT 0;     -- gave a valid invitation code
+    ALTER TABLE users ADD COLUMN totp_new BLOB NOT NULL DEFAULT x'';     -- app secret not yet confirmed
+    UPDATE users SET phone_proof = 'earlier' WHERE verified = 1 AND phone_hint <> '';
+    """,
 )
 
 

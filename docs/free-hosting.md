@@ -59,7 +59,7 @@ If the ports were opened after the setup, the certificate can take some minutes 
 1. Connect: `ssh -i your-key ubuntu@YOUR-IP`, then `sudo hh invite`. It shows the invitation code.
 2. Open the address, choose **Create an account**, use the name `owner` and the invitation code.
 3. Add the shown key to an authenticator app and **save the recovery key**. This account is the administrator.
-4. Run `sudo hh new-invite`, so that the first code no longer works. Nobody can register without a code.
+4. Run `sudo hh new-invite`, so that the first code no longer works. It guards the administrator's name.
 5. Copy the settings to a safe place, not into a chat or GitHub: `sudo cat /opt/healthhalo/.env`. Without
    `HEALTHHALO_SECRET_KEY`, a backup cannot be used.
 

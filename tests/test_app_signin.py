@@ -141,7 +141,9 @@ def test_a_strangers_account_never_becomes_administrator(tmp_path):
     db = make_db(tmp_path / "b.db")
     env = settings(tmp_path).env | {"HEALTHHALO_SIGNIN": "sms", "HEALTHHALO_INVITE": ""}
     open_server = Auth(db, Settings(mode="production", data_dir=tmp_path, env=env))
-    assert not open_server._first_admin({"username": "asha"})
+    row = {"username": "asha", "totp_enc": b"x", "phone_proof": "sms"}
+    assert not open_server._first_admin(row | {"invited": 0})
+    assert open_server._first_admin(row | {"invited": 1})
     db.close()
 
 

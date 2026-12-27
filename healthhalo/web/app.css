@@ -164,6 +164,7 @@ button.text:hover { text-decoration: underline; }
 button.text:disabled { color: var(--ink-3); opacity: 1; text-decoration: none; }
 .demo:not(:empty) { padding: 12px 14px; border: 1px dashed #e0b060; border-radius: 8px; }
 .demo output { font: 600 24px/1.2 var(--display); letter-spacing: .12em; }
+.key { display: block; font: 600 18px/1.4 var(--display); letter-spacing: .08em; overflow-wrap: anywhere; margin: 8px 0; }
 .demo p { font-size: 13px; color: var(--ink-2); }
 .filming .stage { inset: 0; }
 .filming .door { visibility: hidden; }

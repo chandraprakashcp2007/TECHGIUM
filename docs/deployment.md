@@ -26,7 +26,7 @@ All settings are listed in [.env.example](../.env.example). The required ones:
 | `HEALTHHALO_MODE` | `production` |
 | `HEALTHHALO_SECRET_KEY` | Made with the command in `.env.example`. Store a copy outside the server |
 | `HEALTHHALO_ADMIN_USER` | The username that becomes administrator at its first complete sign-in |
-| `HEALTHHALO_INVITE` | A code you invent and give to people who may open an account. **Without it nobody becomes administrator**, because a stranger could take the name first |
+| `HEALTHHALO_INVITE` | A code you invent. It is optional for ordinary accounts, but **the administrator's name needs it**, because a stranger could take the name first |
 | `HEALTHHALO_PUBLIC_URL` | `https://your-address`. Render sets this by itself |
 | `HEALTHHALO_MSG91_KEY`, `_CODE_TEMPLATE`, `_ALERT_TEMPLATE` | From MSG91. Not needed for sign-in by app |
 
@@ -95,7 +95,7 @@ leave it for two minutes. Write down the date and the provider's reference. Unti
 | `GET /api/health` | `{"status": "ok"}` and mode `production` |
 | Open the address with `http://` | Goes to HTTPS (done by the hosting service) |
 | Any data route without signing in | 401 |
-| Create an account without the invite | Refused |
+| Create an account with the administrator's name and no invite | Refused |
 | Create an account | With SMS: a real code arrives and is not on the page. With the app: the app's code works |
 | Pages, HALO AI, one report | Work |
 | Restart the service, sign in again | The account is still there |

@@ -72,7 +72,7 @@ sending again. Serial reading and message sending run on different threads.
 
 ## Database
 
-Schema version 3, in [db.py](../healthhalo/db.py). Later versions add steps and never rewrite old ones.
+Schema version 4, in [db.py](../healthhalo/db.py). Later versions add steps and never rewrite old ones.
 
 | Table | Holds | Private data |
 |---|---|---|

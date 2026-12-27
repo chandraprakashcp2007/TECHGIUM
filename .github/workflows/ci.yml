@@ -165,7 +165,7 @@ jobs:
       - run: uv sync --frozen
       - name: The same account, alert and page tests on PostgreSQL
         run: |
-          uv run --no-sync python -m pytest -q -rs tests/test_postgres.py tests/test_platform.py tests/test_integration.py tests/test_app_signin.py tests/test_frontend.py | tee result ||
+          uv run --no-sync python -m pytest -q -rs tests/test_postgres.py tests/test_platform.py tests/test_integration.py tests/test_app_signin.py tests/test_demo_otp.py tests/test_frontend.py | tee result ||
             { grep -E "^(E  |FAILED|ERROR)" result | head -30 | sed 's/%/%25/g' | awk 'BEGIN{printf "::error::"} {printf "%s%%0A",$0} END{print ""}'; exit 1; }
           echo "::notice title=Tests on PostgreSQL::$(tail -1 result)"
       - name: Journey with the free plan's limits, and again after the disk was wiped
@@ -184,7 +184,7 @@ jobs:
           HEALTHHALO_DATABASE_URL=postgresql://postgres:test@localhost:5432/app?sslmode=require&channel_binding=require
           SSL_CERT_FILE=/server.crt
           HEALTHHALO_SECRET_KEY=$(openssl rand -base64 32)
-          HEALTHHALO_SIGNIN=app
+          HEALTHHALO_DEMO_OTP=1
           HEALTHHALO_ADMIN_USER=deploy-check
           HEALTHHALO_INVITE=invitation-for-checks
           HEALTHHALO_PUBLIC_URL=https://healthhalo.onrender.example
@@ -196,15 +196,27 @@ jobs:
             from=$(date +%s); timeout 240 sh -c 'until curl -sf -m 5 http://127.0.0.1:10000/api/health; do sleep 1; done'
             echo "ready after $(( $(date +%s) - from )) s" | tee -a times
           }
-          check() { uv run --no-sync python scripts/production_check.py http://127.0.0.1:10000 --app --state state "$@" | tee -a journey; }
+          check() { uv run --no-sync python scripts/production_check.py http://127.0.0.1:10000 --state state "$@" | tee -a journey; }
           explain() { sudo docker logs --tail 30 free > log 2>&1; { cat times journey log; docker inspect -f 'oom {{.State.OOMKilled}}' free; } | tail -c 2500 | sed 's/%/%25/g' | awk 'BEGIN{printf "::error::"} {printf "%s%%0A",$0} END{print ""}'; }
           trap 'code=$?; [ $code = 0 ] || explain; exit $code' EXIT
-          start; check
+          start; check --demo-otp
           docker exec $pg psql -tU postgres -c "SELECT 'encrypted', bool_and(s.ssl) FROM pg_stat_ssl s JOIN pg_stat_activity a USING (pid) WHERE a.datname = 'app'" | tee encrypted
           grep -q "t$" encrypted
           docker stats --no-stream --format '{{.MemUsage}}' free | tee memory
-          start; check --again
+          start; check --app --again
           echo "::notice title=Free plan limits::$(grep -c '^ok' journey) checks passed, $(grep -c '^FAIL' journey) failed, $(tr '\n' ' ' < times), memory $(cat memory)"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: A visitor's sign-up in a browser, without invitation or app
+        run: |
+          docker rm -f free; docker exec ${{ job.services.postgres.id }} createdb -U postgres visitor
+          sed -i 's#/app?#/visitor?#' free.env
+          docker run -d --name visitor --network host --no-healthcheck -v "$PWD/server.crt:/server.crt:ro" --env-file free.env healthhalo
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:10000/api/health; do sleep 1; done'
+          timeout 200 node tests/browser/demo_otp.mjs http://127.0.0.1:10000 demo-shots | tee result ||
+            { grep "^FAIL" result | cut -c1-400 | sed 's/^/::error::/'; exit 1; }
+          if docker logs visitor 2>&1 | grep -E '\b[0-9]{6}\b'; then echo "::error::a six-digit number is in the log"; exit 1; fi
+          echo "::notice title=Visitor sign-up in a browser::$(tail -1 result)"
 
   server:   # the real server setup, on both processor types, with a local certificate
     strategy:

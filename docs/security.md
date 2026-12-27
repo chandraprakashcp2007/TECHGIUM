@@ -71,7 +71,8 @@ No critical finding. None of high severity is open.
 | Secrets in the repository or image | Allow-list for the image, ignore rules, secret scan | Yes |
 | Production without SMS or app sign-in | Refuses sign-in | Yes |
 | Pages on another site (Vercel) | Its origin and the visitor address are believed only with a secret header; no CORS is opened | Yes, with a stand-in |
-| Strangers opening accounts | Invitation code, when set. Always needed with app sign-in | Yes |
+| Strangers opening accounts | Allowed. At most 100 a day without an invitation; the administrator's name needs the invitation | Yes |
+| Codes shown on the page (`HEALTHHALO_DEMO_OTP`) | **For demonstrations only: the password is then the only protection.** Off by default. Never resets a password, never makes an administrator, never counts as a verified phone, never used for accounts confirmed by SMS or an app | Yes |
 | Guessing app codes | Each code works once, one step of clock error, 20 wrong codes a day | Yes |
 | Lost phone or password with app sign-in | Recovery key of 128 bits, used once, stored as a keyed hash; signs out every session | Yes |
 

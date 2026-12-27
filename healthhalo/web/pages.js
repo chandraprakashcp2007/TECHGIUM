@@ -308,14 +308,35 @@ export async function profile() {
     if (consent.browser && "Notification" in window && Notification.permission === "default") await Notification.requestPermission();
     try { await api("/api/profile", { language: lang.value, consent }); Object.assign(u, { language: lang.value, consent }); toast("Saved", "ok"); } catch (x) { toast(x.message, "stop"); }
   } }, h("label", { class: "field" }, "Alert and assistant language", lang), h("fieldset", {}, h("legend", {}, "Ways you agree to be contacted"), ...boxes), h("button", {}, "Save"));
-  return [row(card("c5", "Account", facts([["Username", u.username], ["Role", u.role], ["Phone", u.phone_hint ? `Ends in ${u.phone_hint}` : "Not stored"], ["Member since", when(u.created_at)]])),
+  return [row(card("c5", "Account", facts([["Username", u.username], ["Role", u.role], ["Phone", u.phone_hint ? `Ends in ${u.phone_hint}${u.phone_proof === "demo" ? ". Not verified: only a demo code was used" : ""}` : "Not stored"], ["Authenticator app", u.app ? "In use" : "Not set up"], ["Member since", when(u.created_at)]]), ...appSetup(u)),
     card("c7", "Messages", save, note("In-app alerts are always on. Everything else is off until you turn it on. You can withdraw at any time."))), await contactsCard()];
+}
+// The stronger second check is a choice. The account changes only after a code from the app is given.
+function appSetup(u) {
+  if (u.app) return [];
+  const box = h("div", {});
+  const text = (id, value) => h("output", { id, class: "key" }, value);
+  const input = (label, attrs) => h("label", { class: "field" }, label, h("input", { required: "", ...attrs }));
+  const ask = (fields, action, send) => box.replaceChildren(h("form", { class: "stack", onsubmit: async (e) => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    try { await send(d); } catch (x) { toast(x.message, "stop"); }
+  } }, ...fields, h("button", {}, action)));
+  const begin = () => ask([h("p", { class: "muted" }, "Your password first."), input("Password", { name: "password", type: "password", autocomplete: "current-password" })], "Show the key", async (d) => {
+    const s = await api("/api/profile/app", d);
+    ask([h("p", {}, "Add this key to an authenticator app (time-based), or ", h("a", { href: s.link }, "open the app"), " on this phone."), text("app-secret", s.secret.match(/.{4}/g).join(" ")),
+      input("6-digit code from the app", { name: "code", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]{6}", maxlength: "6" })], "Turn on", async (c) => {
+      const done = await api("/api/profile/app/confirm", c); Object.assign(u, done, { app: true });
+      box.replaceChildren(h("p", {}, "The app is on. Save this new recovery key. It is shown only now; an older key no longer works."), text("recovery-key", done.recovery_key), h("button", { type: "button", onclick: () => location.reload() }, "I have saved it"));
+    });
+  });
+  box.append(h("button", { type: "button", class: "ghost", onclick: begin }, "Set up an authenticator app"), note("Optional. It protects your account far better than a code shown on the page."));
+  return [box];
 }
 export async function security() {
   const d = await api("/api/security");
   return [row(card("c6", "Signed-in sessions", table(["Started", "Last used", "Ends"], d.sessions.map((x) => [when(x.created_at), when(x.seen_at), when(x.expires_at)])),
     h("div", {}, h("button", { type: "button", onclick: act(async () => { await api("/api/auth/logout", { everywhere: true }); state.signedOut(); }) }, "Sign out everywhere"))),
-    card("c6", "How your account is protected", h("ul", { class: "reasons" }, ["Passwords are stored as Argon2id hashes.", state.app ? "No phone number is stored for your account." : "Your phone number is encrypted.", state.app ? "Every sign-in needs a code from your authenticator app. Each code works once." : "Every sign-in needs a one-time code: 5 minutes, 5 attempts.", "5 wrong passwords lock the account for 15 minutes.", "Sessions end after 1 hour without use, or after 12 hours.", state.mode === "demo" ? "Demo mode shows codes on screen, so it is not secure for real use." : state.app ? "Your recovery key resets a forgotten password or a lost phone." : "Codes go only to your phone."].map((t) => h("li", {}, t))))),
+    card("c6", "How your account is protected", h("ul", { class: "reasons" }, ["Passwords are stored as Argon2id hashes.", state.user.phone_hint ? "Your phone number is encrypted." : "No phone number is stored for your account.", state.user.app ? "Every sign-in needs a code from your authenticator app. Each code works once." : "Every sign-in needs a one-time code: 5 minutes, 5 attempts.", "5 wrong passwords lock the account for 15 minutes.", "Sessions end after 1 hour without use, or after 12 hours.", state.mode === "demo" ? "Demo mode shows codes on screen, so it is not secure for real use." : state.user.app ? "Your recovery key resets a forgotten password or a lost phone." : state.demoOtp ? "Sign-in codes are shown on the page. That is a demonstration, not protection. Set up an authenticator app in Profile." : "Codes go only to your phone."].map((t) => h("li", {}, t))))),
     card("c12", "Recent account activity", table(["Time", "Event", "Detail"], d.events.map((x) => [when(x.at), x.action, x.detail])))];
 }
 export async function settings() {
